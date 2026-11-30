@@ -1840,16 +1840,18 @@ function cleanGames(arr) {
 // Host accounts: name + 4-digit PIN, checked on the server (5 wrong tries locks it for 15 minutes).
 const ACCT_ERRORS = {
   bad_name: "Type your name.",
-  bad_pin: "The PIN must be exactly 4 digits.",
-  name_taken: "That name is already used by another host. Add something to make it yours, like a last initial.",
-  no_account: "No host account with that name. Check the spelling, or tap Create account.",
-  no_match: "That doesn't match. Check the name and code and try again.",
+  bad_email: "That doesn't look like an email address.",
+  weak_password: "Pick a password of at least 6 characters.",
+  email_taken: "There's already an account with that email. Log in instead, or use Forgot password.",
+  no_account: "No account with that email. Check it, or create an account.",
+  no_old_account: "No older account with that name, or it was already upgraded. Try logging in with your email.",
+  no_match: "That email and recovery code don't match. Check both and try again.",
   signed_out: "You've been logged out. Log in again.",
 };
 function acctError(r) {
   if (!r || !r.error) return null;
-  if (r.error === "wrong_pin") return r.left != null ? `Wrong PIN. ${r.left} ${r.left === 1 ? "try" : "tries"} left before a 15-minute lock.` : "That PIN isn't right.";
-  if (r.error === "locked") return `Too many wrong tries. Try again in ${r.minutes || 15} minutes, or use Forgot PIN.`;
+  if (r.error === "wrong_password") return r.left != null ? `That's not right. ${r.left} ${r.left === 1 ? "try" : "tries"} left before a 15-minute lock.` : "That's not right.";
+  if (r.error === "locked") return `Too many wrong tries. Try again in ${r.minutes || 15} minutes, or use Forgot password.`;
   return ACCT_ERRORS[r.error] || "Something went wrong. Try again.";
 }
 const OFFLINE = "Couldn't reach the game server. Check your connection and try again.";
@@ -1866,8 +1868,8 @@ function useAccount(db) {
   const sessRef = useRef(sess);
   sessRef.current = sess;
   const [games, setGames] = useState([]);
+  const [email, setEmail] = useState("");
   const [loaded, setLoaded] = useState(false);
-  const [hasRecovery, setHasRecovery] = useState(true);
   const [newCode, setNewCode] = useState(null);
   const gamesRef = useRef([]);
   const q = useRef({ busy: false, next: null });
@@ -1884,7 +1886,7 @@ function useAccount(db) {
       const g = cleanGames(d.games);
       gamesRef.current = g;
       setGames(g);
-      setHasRecovery(!!d.has_recovery);
+      setEmail(d.email || "");
       setLoaded(true);
     }).catch(() => { if (alive) setLoaded(true); });
     return () => { alive = false; };
@@ -1905,11 +1907,12 @@ function useAccount(db) {
       q.current.busy = false;
     })();
   };
-  const signIn = (r) => {
+  const signIn = (r, mail) => {
     const a = { token: r.token, name: r.name };
     local.set("lf-sess", JSON.stringify(a));
     sessRef.current = a;
     setSess(a);
+    if (mail) setEmail(mail.trim());
     if (r.recovery) setNewCode(r.recovery);
   };
   const run = async (fn, args) => {
@@ -1917,51 +1920,56 @@ function useAccount(db) {
   };
   const msg = (r) => (r && r.error === "_offline" ? OFFLINE : r && r.error === "_stale" ? STALE : acctError(r));
 
-  const login = async (name, pin, create) => {
+  // Bring the game already prepared on this device into a brand-new account.
+  const importDeviceGame = async (token) => {
+    try {
+      const cur = getSetId();
+      const lib = await db.doc("library/" + cur).get();
+      const ld = lib.exists ? lib.data() : null;
+      if (ld && Array.isArray(ld.items) && ld.items.length) {
+        const start = [{ id: cur, title: cleanSetup(ld.game).title || "My first game", at: Date.now() }];
+        await db.rpc("acct_save_games", { p_token: token, p_games: start });
+        gamesRef.current = start;
+        setGames(start);
+      }
+    } catch (e) {}
+  };
+
+  const signup = async (name, mail, pw) => {
     if (!clean(name, 30)) return ACCT_ERRORS.bad_name;
-    if (!/^\d{4}$/.test(pin || "")) return ACCT_ERRORS.bad_pin;
-    const r = await run(create ? "acct_create" : "acct_login", { p_name: name, p_pin: pin });
+    const r = await run("acct_signup", { p_name: name, p_email: mail, p_password: pw });
     if (msg(r)) return msg(r);
-    signIn(r);
-    if (create) {
-      // Bring along the game already prepared on this device, if it has questions.
-      try {
-        const cur = getSetId();
-        const lib = await db.doc("library/" + cur).get();
-        const ld = lib.exists ? lib.data() : null;
-        if (ld && Array.isArray(ld.items) && ld.items.length) {
-          const start = [{ id: cur, title: cleanSetup(ld.game).title || "My first game", at: Date.now() }];
-          await db.rpc("acct_save_games", { p_token: r.token, p_games: start });
-          gamesRef.current = start;
-          setGames(start);
-        }
-      } catch (e) {}
-    }
+    signIn(r, mail);
+    await importDeviceGame(r.token);
     return null;
   };
-  const resetPin = async (name, code, pin) => {
-    if (!/^\d{4}$/.test(pin || "")) return ACCT_ERRORS.bad_pin;
-    const r = await run("acct_reset", { p_name: name, p_code: code, p_new_pin: pin });
+  const login = async (mail, pw) => {
+    const r = await run("acct_login_email", { p_email: mail, p_password: pw });
     if (msg(r)) return msg(r);
-    signIn(r);
+    signIn(r, mail);
     return null;
   };
-  const migrate = async (name, oldPassword, pin) => {
-    if (!/^\d{4}$/.test(pin || "")) return ACCT_ERRORS.bad_pin;
-    const key = await accountKey(clean(name, 30), oldPassword || "");
-    const r = await run("acct_migrate", { p_old_key: key, p_pin: pin });
-    if (msg(r)) return r.error === "no_match" ? "No old account with that name and password." : msg(r);
-    signIn(r);
+  const upgrade = async (name, pin, mail, pw) => {
+    const r = await run("acct_upgrade", { p_name: name, p_pin: pin, p_email: mail, p_password: pw });
+    if (msg(r)) return r.error === "wrong_password" ? msg(r).replace("That's not right.", "That PIN isn't right.") : msg(r);
+    signIn(r, mail);
     return null;
   };
-  const changePin = async (oldPin, newPin) => {
-    if (!/^\d{4}$/.test(newPin || "")) return ACCT_ERRORS.bad_pin;
-    const r = await run("acct_change_pin", { p_token: sessRef.current?.token, p_old: oldPin, p_new: newPin });
-    return msg(r);
+  const resetPassword = async (mail, code, pw) => {
+    const r = await run("acct_reset_email", { p_email: mail, p_code: code, p_new: pw });
+    if (msg(r)) return msg(r);
+    signIn(r, mail);
+    return null;
+  };
+  const changePassword = async (oldPw, newPw) => msg(await run("acct_change_password", { p_token: sessRef.current?.token, p_old: oldPw, p_new: newPw }));
+  const changeEmail = async (pw, mail) => {
+    const e = msg(await run("acct_change_email", { p_token: sessRef.current?.token, p_password: pw, p_email: mail }));
+    if (!e) setEmail(mail.trim());
+    return e;
   };
   const newRecovery = async () => {
     const r = await run("acct_new_recovery", { p_token: sessRef.current?.token });
-    if (!msg(r)) { setNewCode(r.recovery); setHasRecovery(true); }
+    if (!msg(r)) setNewCode(r.recovery);
     return msg(r);
   };
   const logout = () => {
@@ -1970,6 +1978,7 @@ function useAccount(db) {
     local.del("lf-sess");
     setSess(null);
     setNewCode(null);
+    setEmail("");
   };
   const addGame = (id, title) => {
     if (!sessRef.current || gamesRef.current.some((g) => g.id === id)) return;
@@ -1981,17 +1990,17 @@ function useAccount(db) {
   };
   const removeGame = (id) => saveGames(gamesRef.current.filter((g) => g.id !== id));
   return {
-    can, acct: sess, games, loaded, hasRecovery, newCode, clearNewCode: () => setNewCode(null),
-    login, logout, resetPin, migrate, changePin, newRecovery, addGame, renameGame, removeGame,
+    can, acct: sess, email, games, loaded, newCode, clearNewCode: () => setNewCode(null),
+    signup, login, upgrade, resetPassword, changePassword, changeEmail, newRecovery, logout, addGame, renameGame, removeGame,
   };
 }
 
-function PinInput({ id, value, onChange, label, autoComplete = "current-password" }) {
+function Field({ id, label, value, onChange, type = "text", autoComplete, placeholder, maxLength = 200, inputMode }) {
   return (
     <label className="field">
       <span>{label}</span>
-      <input id={id} className="input pin-in" type="password" inputMode="numeric" pattern="[0-9]*" maxLength={4} value={value}
-        onChange={(e) => onChange(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))} autoComplete={autoComplete} placeholder="••••" />
+      <input id={id} className="input" type={type} value={value} maxLength={maxLength} inputMode={inputMode}
+        onChange={(e) => onChange(e.target.value)} autoComplete={autoComplete} placeholder={placeholder} />
     </label>
   );
 }
@@ -1999,73 +2008,87 @@ function PinInput({ id, value, onChange, label, autoComplete = "current-password
 function LoginForm({ account, onBack }) {
   const [view, setView] = useState("login");
   const [name, setName] = useState("");
+  const [mail, setMail] = useState("");
+  const [pw, setPw] = useState("");
   const [pin, setPin] = useState("");
   const [code, setCode] = useState("");
-  const [oldPw, setOldPw] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const go = async (fn) => { setBusy(true); setErr(""); const e = await fn(); if (e) setErr(e); setBusy(false); };
-  const nameField = (
-    <label className="field">
-      <span>Name</span>
-      <input id="acct-name" className="input" value={name} maxLength={30} onChange={(e) => setName(e.target.value)} autoComplete="username" placeholder="Gershon" />
-    </label>
-  );
-  const switchTo = (v) => { setView(v); setErr(""); setPin(""); };
+  const switchTo = (v) => { setView(v); setErr(""); setPw(""); };
+  const emailField = <Field id="acct-email" label="Email" type="email" value={mail} onChange={setMail} autoComplete="email" placeholder="you@example.com" inputMode="email" />;
+  const errLine = err && <p className="err" role="alert">{err}</p>;
 
+  if (view === "signup") {
+    return (
+      <form className="panel login" onSubmit={(e) => { e.preventDefault(); go(() => account.signup(name, mail, pw)); }}>
+        <h2 className="display text-3xl text-[var(--gold)]">Create a host account</h2>
+        <p className="muted">Only the host needs an account. Players never log in: they just type the room code.</p>
+        <Field id="acct-name" label="Your name" value={name} onChange={setName} autoComplete="name" placeholder="Gershon" maxLength={30} />
+        {emailField}
+        <Field id="acct-pw" label="Password" type="password" value={pw} onChange={setPw} autoComplete="new-password" placeholder="At least 6 characters" maxLength={100} />
+        {errLine}
+        <div className="flex flex-wrap gap-3">
+          <button type="submit" className="btn btn-gold btn-big" disabled={busy}>Create account</button>
+          <Btn kind="ghost" onClick={() => switchTo("login")}>I already have an account</Btn>
+        </div>
+      </form>
+    );
+  }
   if (view === "forgot") {
     return (
-      <form className="panel login" onSubmit={(e) => { e.preventDefault(); go(() => account.resetPin(name, code, pin)); }}>
-        <h2 className="display text-3xl text-[var(--gold)]">Forgot your PIN?</h2>
-        <p className="muted">Use the recovery code you saved when you made your account, then pick a new PIN. Your games stay as they are.</p>
-        {nameField}
+      <form className="panel login" onSubmit={(e) => { e.preventDefault(); go(() => account.resetPassword(mail, code, pw)); }}>
+        <h2 className="display text-3xl text-[var(--gold)]">Forgot your password?</h2>
+        <p className="muted">Use the recovery code you saved when you made your account, then pick a new password. Your games stay as they are.</p>
+        {emailField}
         <label className="field">
           <span>Recovery code</span>
           <input id="reset-code" className="input code-mono" value={code} maxLength={24} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="XXXX-XXXX-XXXX-XXXX" autoComplete="off" />
         </label>
-        <PinInput id="reset-pin" label="New 4-digit PIN" value={pin} onChange={setPin} autoComplete="new-password" />
-        {err && <p className="err" role="alert">{err}</p>}
+        <Field id="reset-pw" label="New password" type="password" value={pw} onChange={setPw} autoComplete="new-password" placeholder="At least 6 characters" maxLength={100} />
+        {errLine}
         <div className="flex flex-wrap gap-3">
-          <button type="submit" className="btn btn-gold btn-big" disabled={busy}>Set new PIN</button>
+          <button type="submit" className="btn btn-gold btn-big" disabled={busy}>Set new password</button>
           <Btn kind="ghost" onClick={() => switchTo("login")}>Back to log in</Btn>
         </div>
       </form>
     );
   }
-  if (view === "migrate") {
+  if (view === "upgrade") {
     return (
-      <form className="panel login" onSubmit={(e) => { e.preventDefault(); go(() => account.migrate(name, oldPw, pin)); }}>
-        <h2 className="display text-3xl text-[var(--gold)]">Move my old account</h2>
-        <p className="muted">Made an account with a password before? Log in with it once and pick a 4-digit PIN. Your games come with you.</p>
-        {nameField}
+      <form className="panel login" onSubmit={(e) => { e.preventDefault(); go(() => account.upgrade(name, pin, mail, pw)); }}>
+        <h2 className="display text-3xl text-[var(--gold)]">Upgrade my account</h2>
+        <p className="muted">Made your account with a name and 4-digit PIN? Enter them once, then add your email and a password. From then on you log in with email and password.</p>
+        <Field id="up-name" label="Name" value={name} onChange={setName} autoComplete="username" maxLength={30} />
         <label className="field">
-          <span>Old password</span>
-          <input id="old-pw" className="input" type="password" value={oldPw} maxLength={64} onChange={(e) => setOldPw(e.target.value)} autoComplete="current-password" />
+          <span>4-digit PIN</span>
+          <input id="up-pin" className="input pin-in" type="password" inputMode="numeric" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))} placeholder="••••" />
         </label>
-        <PinInput id="migrate-pin" label="New 4-digit PIN" value={pin} onChange={setPin} autoComplete="new-password" />
-        {err && <p className="err" role="alert">{err}</p>}
+        {emailField}
+        <Field id="up-pw" label="New password" type="password" value={pw} onChange={setPw} autoComplete="new-password" placeholder="At least 6 characters" maxLength={100} />
+        {errLine}
         <div className="flex flex-wrap gap-3">
-          <button type="submit" className="btn btn-gold btn-big" disabled={busy}>Move my account</button>
+          <button type="submit" className="btn btn-gold btn-big" disabled={busy}>Upgrade</button>
           <Btn kind="ghost" onClick={() => switchTo("login")}>Back to log in</Btn>
         </div>
       </form>
     );
   }
   return (
-    <form className="panel login" onSubmit={(e) => { e.preventDefault(); go(() => account.login(name, pin, false)); }}>
+    <form className="panel login" onSubmit={(e) => { e.preventDefault(); go(() => account.login(mail, pw)); }}>
       <h2 className="display text-3xl text-[var(--gold)]">Host login</h2>
       <p className="muted">Only the host needs an account. It keeps all the games you prepare, on any device. Players never log in: they just type the room code.</p>
-      {nameField}
-      <PinInput id="acct-pin" label="4-digit PIN" value={pin} onChange={setPin} />
-      {err && <p className="err" role="alert">{err}</p>}
+      {emailField}
+      <Field id="acct-pw" label="Password" type="password" value={pw} onChange={setPw} autoComplete="current-password" maxLength={100} />
+      {errLine}
       <div className="flex flex-wrap gap-3">
         <button type="submit" className="btn btn-gold btn-big" disabled={busy}>Log in</button>
-        <Btn kind="blue" onClick={() => go(() => account.login(name, pin, true))} disabled={busy}>Create account</Btn>
+        <Btn kind="blue" onClick={() => switchTo("signup")}>Create account</Btn>
         <Btn kind="ghost" onClick={onBack}>Back</Btn>
       </div>
-      <div className="flex flex-wrap gap-4">
-        <button type="button" className="linkish" onClick={() => switchTo("forgot")}>Forgot PIN?</button>
-        <button type="button" className="linkish" onClick={() => switchTo("migrate")}>Had an account with a password?</button>
+      <div className="link-row">
+        <button type="button" className="linkish" onClick={() => switchTo("forgot")}>Forgot password?</button>
+        <button type="button" className="linkish" onClick={() => switchTo("upgrade")}>Made an account with a PIN?</button>
       </div>
     </form>
   );
@@ -2076,7 +2099,7 @@ function RecoveryCodeNotice({ account }) {
   return (
     <div className="panel recovery">
       <h2 className="display text-2xl text-[var(--gold)]">Save your recovery code</h2>
-      <p>If you ever forget your PIN, this code lets you set a new one. Take a screenshot or write it down. You won't see it again.</p>
+      <p>If you ever forget your password, this code lets you set a new one. Take a screenshot or write it down. You won't see it again.</p>
       <p className="recovery-code">{account.newCode}</p>
       <div><Btn onClick={account.clearNewCode}>I saved it</Btn></div>
     </div>
@@ -2085,11 +2108,21 @@ function RecoveryCodeNotice({ account }) {
 
 function AccountSettings({ account }) {
   const [open, setOpen] = useState(false);
-  const [oldPin, setOldPin] = useState("");
-  const [newPin, setNewPin] = useState("");
-  const [msg, setMsg] = useState("");
-  const [err, setErr] = useState("");
+  const [oldPw, setOldPw] = useState("");
+  const [newPw, setNewPw] = useState("");
+  const [mail, setMail] = useState("");
+  const [mailPw, setMailPw] = useState("");
+  const [note, setNote] = useState({});
   const [busy, setBusy] = useState(false);
+  const act = async (key, fn, ok, after) => {
+    setBusy(true);
+    setNote((n) => ({ ...n, [key]: null }));
+    const e = await fn();
+    setNote((n) => ({ ...n, [key]: e ? { err: e } : { ok } }));
+    if (!e && after) after();
+    setBusy(false);
+  };
+  const line = (key) => note[key] && (note[key].err ? <p className="err" role="alert">{note[key].err}</p> : <p className="flash">{note[key].ok}</p>);
   if (!open) return <div className="flex flex-wrap gap-3"><button type="button" className="chip" onClick={() => setOpen(true)}>Account settings</button></div>;
   return (
     <div className="panel">
@@ -2097,22 +2130,28 @@ function AccountSettings({ account }) {
         <h2 className="display text-2xl text-[var(--gold)]">Account settings</h2>
         <button type="button" className="chip" onClick={() => setOpen(false)}>Close</button>
       </div>
-      <form className="flex flex-col gap-3" onSubmit={async (e) => {
-        e.preventDefault();
-        setBusy(true); setErr(""); setMsg("");
-        const er = await account.changePin(oldPin, newPin);
-        if (er) setErr(er); else { setMsg("PIN changed. Use the new one next time you log in."); setOldPin(""); setNewPin(""); }
-        setBusy(false);
-      }}>
-        <h3 className="display text-xl">Change PIN</h3>
+      <p className="muted">Email: <b>{account.email || "not set"}</b></p>
+
+      <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); act("pw", () => account.changePassword(oldPw, newPw), "Password changed.", () => { setOldPw(""); setNewPw(""); }); }}>
+        <h3 className="display text-xl">Change password</h3>
         <div className="setup-grid">
-          <PinInput id="chg-old" label="Current PIN" value={oldPin} onChange={setOldPin} />
-          <PinInput id="chg-new" label="New PIN" value={newPin} onChange={setNewPin} autoComplete="new-password" />
+          <Field id="chg-old" label="Current password" type="password" value={oldPw} onChange={setOldPw} autoComplete="current-password" maxLength={100} />
+          <Field id="chg-new" label="New password" type="password" value={newPw} onChange={setNewPw} autoComplete="new-password" placeholder="At least 6 characters" maxLength={100} />
         </div>
-        {err && <p className="err" role="alert">{err}</p>}
-        {msg && <p className="flash">{msg}</p>}
-        <div><button type="submit" className="btn btn-gold" disabled={busy || oldPin.length !== 4 || newPin.length !== 4}>Change PIN</button></div>
+        {line("pw")}
+        <div><button type="submit" className="btn btn-gold" disabled={busy || !oldPw || !newPw}>Change password</button></div>
       </form>
+
+      <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); act("mail", () => account.changeEmail(mailPw, mail), "Email changed. Log in with the new email from now on.", () => { setMail(""); setMailPw(""); }); }}>
+        <h3 className="display text-xl">Change email</h3>
+        <div className="setup-grid">
+          <Field id="chg-mail" label="New email" type="email" value={mail} onChange={setMail} autoComplete="email" inputMode="email" />
+          <Field id="chg-mail-pw" label="Your password" type="password" value={mailPw} onChange={setMailPw} autoComplete="current-password" maxLength={100} />
+        </div>
+        {line("mail")}
+        <div><button type="submit" className="btn btn-gold" disabled={busy || !mail || !mailPw}>Change email</button></div>
+      </form>
+
       <div className="flex flex-col gap-2">
         <h3 className="display text-xl">Recovery code</h3>
         <p className="muted">Lost your recovery code? Make a new one. The old code stops working.</p>
