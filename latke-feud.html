@@ -1,4 +1,4 @@
-<title>Latke Feud</title>
+<title>Holiday Feud</title>
 <link rel="artifact-thumbnail" href="thumb.png">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -102,18 +102,15 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outl
 .big-input { font-size: 1.5rem; text-align: center; }
 .field { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
 
-/* Menorah */
-.menorah { display: inline-flex; flex-direction: column; align-items: center; }
-.menorah .candles { display: flex; align-items: flex-end; gap: var(--gap, 6px); }
-.menorah .candle { position: relative; width: var(--cw, 8px); height: var(--ch, 26px); border-radius: 2px; background: linear-gradient(180deg, #ffffff, #c9d8ff); }
-.menorah .candle.shamash { height: calc(var(--ch, 26px) * 1.35); }
-.menorah .flame { position: absolute; left: 50%; bottom: 100%; width: calc(var(--cw, 8px) * 1.1); height: calc(var(--cw, 8px) * 1.9); transform: translateX(-50%); border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: radial-gradient(circle at 50% 70%, #fff7c2, var(--gold) 45%, rgba(245,140,30,.0) 75%); opacity: 0; transition: opacity .4s; }
-.menorah .candle.on .flame { opacity: 1; animation: flicker 1.6s ease-in-out infinite; transform-origin: 50% 100%; }
-.menorah .candle:nth-child(odd).on .flame { animation-duration: 1.9s; }
-@keyframes flicker { 0%,100% { transform: translateX(-50%) scale(1) rotate(-2deg); } 50% { transform: translateX(-50%) scale(.88, 1.08) rotate(3deg); } }
-.menorah-base { width: 100%; height: var(--bh, 6px); margin-top: 3px; border-radius: 0 0 8px 8px; background: linear-gradient(180deg, var(--gold), var(--gold-deep)); }
-.menorah.sm { --cw: 6px; --ch: 18px; --gap: 5px; --bh: 4px; }
-.menorah.lg { --cw: 14px; --ch: 46px; --gap: 12px; --bh: 9px; margin-bottom: 8px; }
+/* Holiday lights */
+.lights { display: block; overflow: visible; }
+.lights.sm { width: 220px; height: auto; }
+.lights.lg { width: min(440px, 86vw); height: auto; margin: 0 auto 6px; }
+.lights .wire { fill: none; stroke: #2c3a66; stroke-width: 2.5; stroke-linecap: round; }
+.lights .bulb-cap { fill: #3a4774; }
+.lights .bulb-glass { fill: rgba(255,255,255,.2); stroke: rgba(255,255,255,.3); stroke-width: 1; transition: fill .4s; }
+.lights .bulb.on .bulb-glass { fill: var(--c); stroke: rgba(255,255,255,.7); filter: drop-shadow(0 0 6px var(--c)) drop-shadow(0 0 14px var(--c)); animation: twinkle 2.4s ease-in-out infinite; animation-delay: inherit; }
+@keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .65; } }
 
 /* Landing */
 .landing { justify-content: center; }
@@ -433,7 +430,7 @@ a.chip { text-decoration: none; display: inline-block; }
 
 (() => {
   // src/questions.js
-  var QUESTIONS = [
+  var HANUKKAH = [
     { q: "Name something Zaide always falls asleep during", a: [["The news", 26], ["A movie", 22], ["Someone's long story", 18], ["The dreidel game", 12], ["Dinner", 9], ["His own story", 7], ["Candle lighting", 6]] },
     { q: "Name a topping people put on latkes", a: [["Applesauce", 38], ["Sour cream", 30], ["Ketchup", 10], ["Sugar", 8], ["Salt", 6], ["Smoked salmon", 5], ["Cheese", 3]] },
     { q: "Name something Bubby says the moment you walk in the door", a: [["Eat something!", 34], ["You got so big!", 25], ["You're too thin", 15], ["Where's your coat?", 11], ["Give me a kiss", 9], ["Finally!", 6]] },
@@ -456,6 +453,32 @@ a.chip { text-decoration: none; display: inline-block; }
     { q: "Name a gift you might get on the fifth night of Hanukkah", a: [["Socks", 34], ["A book", 20], ["Pajamas", 16], ["A gift card", 12], ["Gelt", 10], ["A sweater", 8]] },
     { q: "Name something you'd find on the table at a Hanukkah party", a: [["Latkes", 30], ["The menorah", 22], ["Applesauce", 15], ["Dreidels", 12], ["Gelt", 10], ["Sufganiyot", 7], ["Brisket", 4]] }
   ];
+  var FAMILY = [
+    { q: "Name something a relative always asks you at the holiday dinner", a: [["When are you getting married?", 30], ["How's school?", 22], ["Did you get taller?", 14], ["Are you eating enough?", 12], ["Who are you dating?", 10], ["Can you fix my phone?", 7], ["What's the plan now?", 5]] },
+    { q: "Name something that always burns during holiday cooking", a: [["The rolls", 30], ["The cookies", 22], ["The pie crust", 16], ["The roast", 12], ["The potatoes", 10], ["Someone's fingers", 10]] },
+    { q: "Name something kids can't wait to do on a holiday morning", a: [["Open presents", 45], ["Eat candy", 18], ["Wake up the parents", 14], ["Play with new toys", 10], ["Watch TV", 7], ["Run around", 6]] },
+    { q: "Name a holiday food there's always way too much of", a: [["Cookies", 30], ["Mashed potatoes", 18], ["Ham", 14], ["Pie", 12], ["Stuffing", 10], ["Fruitcake", 9], ["Latkes", 7]] },
+    { q: "Name something that goes wrong when the family travels for the holidays", a: [["Traffic", 32], ["Delayed flight", 24], ["Lost luggage", 14], ["Forgot the gifts", 12], ["Car breaks down", 10], ["Kids fight in the back seat", 8]] },
+    { q: "Name something Grandpa always falls asleep during", a: [["The movie", 30], ["After dinner", 24], ["The game on TV", 18], ["Someone's story", 12], ["Opening gifts", 9], ["The speeches", 7]] },
+    { q: "Name something Grandma insists you take home", a: [["Leftovers", 45], ["Cookies", 20], ["A sweater", 10], ["Old photos", 9], ["A slice of pie", 9], ["Her recipes", 7]] },
+    { q: "Name a gift that's always a little disappointing", a: [["Socks", 34], ["Fruitcake", 18], ["A gift card", 14], ["An ugly sweater", 12], ["Soap", 10], ["A calendar", 7], ["Underwear", 5]] },
+    { q: "Name something people fight over at the holiday table", a: [["The last piece of pie", 30], ["Politics", 22], ["The remote", 15], ["Who sits where", 12], ["Who washes dishes", 11], ["Board game rules", 10]] },
+    { q: "Name a holiday song everyone knows", a: [["Jingle Bells", 35], ["Let It Snow", 15], ["Rudolph", 14], ["Frosty the Snowman", 12], ["Deck the Halls", 10], ["The dreidel song", 8], ["Auld Lang Syne", 6]] },
+    { q: "Name something you'd find in a holiday gift bag", a: [["Candy", 40], ["Chocolate", 20], ["Small toys", 15], ["Socks", 10], ["A gift card", 8], ["Lip balm", 7]] },
+    { q: "Name a chore nobody wants to do after the big holiday meal", a: [["The dishes", 50], ["Take out the trash", 15], ["Wipe the table", 12], ["Pack the leftovers", 10], ["Vacuum", 8], ["Scrub the pots", 5]] },
+    { q: "Name something the loud uncle does at every party", a: [["Tells bad jokes", 30], ["Talks politics", 22], ["Laughs really loud", 16], ["Eats too much", 12], ["Teases the kids", 10], ["Falls asleep", 10]] },
+    { q: "Name a reason the family photo takes forever", a: [["Someone blinks", 30], ["Kids won't sit still", 25], ["The dog runs off", 12], ["Can't set the timer", 12], ["Someone's missing", 11], ["Bad hair day", 10]] },
+    { q: "Name a winter activity families do together", a: [["Sledding", 30], ["Building a snowman", 22], ["Ice skating", 16], ["Watching movies", 14], ["Baking", 10], ["Snowball fight", 8]] },
+    { q: "Name something you say after eating way too much", a: [["I'm so full", 40], ["Never again", 20], ["I need to unbutton my pants", 14], ["I need a nap", 12], ["Just one more bite", 8], ["Is there dessert?", 6]] },
+    { q: "Name something that always goes missing during the holidays", a: [["Car keys", 30], ["The remote", 20], ["Batteries", 15], ["Tape", 14], ["Scissors", 12], ["Phone charger", 9]] },
+    { q: "Name a holiday decoration", a: [["Lights", 35], ["A tree", 20], ["A wreath", 14], ["A menorah", 12], ["Candles", 9], ["Ornaments", 6], ["Snowflakes", 4]] },
+    { q: "Name something people do on New Year's Eve", a: [["Count down", 32], ["Watch the ball drop", 20], ["Fireworks", 16], ["Make resolutions", 12], ["Party", 10], ["Fall asleep before midnight", 10]] },
+    { q: "Name a New Year's resolution people break by February", a: [["Go to the gym", 40], ["Eat healthy", 25], ["Lose weight", 12], ["Save money", 10], ["Read more", 7], ["Less phone time", 6]] },
+    { q: "Name something kids do when they're bored at a family gathering", a: [["Play on phones", 35], ["Run around", 20], ["Hide", 12], ["Ask for snacks", 12], ["Annoy their siblings", 11], ["Watch TV", 10]] },
+    { q: "Name something that's always on the holiday dinner table", a: [["Mashed potatoes", 28], ["Rolls", 20], ["Gravy", 16], ["Salad", 12], ["Cranberry sauce", 10], ["Candles", 8], ["Pie", 6]] }
+  ];
+  var PACKS = { family: "Family holidays", hanukkah: "Hanukkah" };
+  var QUESTIONS = [...HANUKKAH.map((x) => ({ ...x, p: "hanukkah" })), ...FAMILY.map((x) => ({ ...x, p: "family" }))];
 
   // src/logic.js
   var rid = () => Math.random().toString(36).slice(2, 10);
@@ -999,8 +1022,8 @@ a.chip { text-decoration: none; display: inline-block; }
     return p;
   }
   var TEAMS = {
-    A: { name: "Team Latke", cls: "team-a" },
-    B: { name: "Team Sufganiyah", cls: "team-b" }
+    A: { name: "Team Cocoa", cls: "team-a" },
+    B: { name: "Team Cookies", cls: "team-b" }
   };
   var SURVEY_MS = 3e4;
   var fx = (kind, extra = {}) => ({ k: rid(), kind, t: Date.now(), ...extra });
@@ -1066,18 +1089,18 @@ a.chip { text-decoration: none; display: inline-block; }
     return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("span", { className: "gold" }, sideName(s, L.side)), " ", L.how === "steal" ? "stole" : "banked", " ", /* @__PURE__ */ React.createElement("span", { className: "gold" }, L.pts), " points!");
   }
   var NAME_IDEAS = [
-    "Team Latke",
-    "Team Sufganiyah",
-    "The Dreidel Spinners",
-    "Gelt Getters",
-    "Oil Be There",
-    "The Maccabees",
-    "Applesauce Army",
-    "Sour Cream Squad",
-    "Shamash Squad",
-    "Eight Crazy Nights",
-    "The Crispy Edges",
-    "Nes Gadol"
+    "Team Cocoa",
+    "Team Cookies",
+    "The Snowballs",
+    "Jingle Bellies",
+    "Gingerbread Gang",
+    "The Leftovers",
+    "Merry Mayhem",
+    "Frosty Faces",
+    "Pie Squad",
+    "The Latkes",
+    "Candle Crew",
+    "Ugly Sweater Club"
   ];
   function otherSide(s, side) {
     if (s.settings.mode === "teams") return side === "A" ? "B" : "A";
@@ -1144,18 +1167,21 @@ a.chip { text-decoration: none; display: inline-block; }
       s.face.stage = "open";
     }
   }
+  var packOf = (s) => s.settings.pack || "family";
   function pickQuestion(s) {
-    let free = QUESTIONS.map((_, i) => i).filter((i) => !s.usedQ.includes(i));
+    const pack = packOf(s);
+    const pool = QUESTIONS.map((_, i) => i).filter((i) => pack === "all" || QUESTIONS[i].p === pack);
+    let free = pool.filter((i) => !s.usedQ.includes(i));
     if (!free.length) {
-      s.usedQ = [];
-      free = QUESTIONS.map((_, i) => i);
+      s.usedQ = s.usedQ.filter((i) => !pool.includes(i));
+      free = pool;
     }
     const idx = free[Math.floor(Math.random() * free.length)];
     s.usedQ.push(idx);
     return idx;
   }
   var WEB = typeof window !== "undefined" && !!window.LF_BACKEND;
-  var SITE = "latke-feud.vercel.app";
+  var SITE = "holiday-feud.vercel.app";
   var AUTO_PTS = [32, 24, 16, 11, 8, 5, 4];
   function beginRound(s, kind, opts = {}) {
     if (!opts.replace) s.roundNo += 1;
@@ -1435,18 +1461,15 @@ a.chip { text-decoration: none; display: inline-block; }
     }, [room, code, acceptMany]);
     return players;
   }
-  function Menorah({ lit = 0, size = "md" }) {
+  var BULB_COLORS = ["#f5c542", "#6fa8ff", "#ff5a5f", "#4fd18b", "#ffffff", "#c98bff", "#f5c542", "#6fa8ff"];
+  function Lights({ lit = 0, size = "md" }) {
     const n = Math.max(0, Math.min(8, lit));
-    const candles = [];
-    for (let i = 0; i < 9; i++) {
-      const shamash = i === 4;
-      const pos = i < 4 ? i : i - 1;
-      const on = shamash ? n > 0 : 7 - pos < n;
-      candles.push(
-        /* @__PURE__ */ React.createElement("div", { key: i, className: "candle" + (shamash ? " shamash" : "") + (on ? " on" : "") }, /* @__PURE__ */ React.createElement("span", { className: "flame" }))
-      );
-    }
-    return /* @__PURE__ */ React.createElement("div", { className: "menorah " + size, "aria-label": `${n} of 8 candles lit` }, /* @__PURE__ */ React.createElement("div", { className: "candles" }, candles), /* @__PURE__ */ React.createElement("div", { className: "menorah-base" }));
+    const bulbs = BULB_COLORS.map((c, i) => {
+      const x = 20 + i * 40;
+      const on = i < n;
+      return /* @__PURE__ */ React.createElement("g", { key: i, className: "bulb" + (on ? " on" : ""), style: { "--c": c, animationDelay: `${i % 3 * 0.4}s` } }, /* @__PURE__ */ React.createElement("rect", { x: x - 3.5, y: 17, width: 7, height: 6, rx: 1.5, className: "bulb-cap" }), /* @__PURE__ */ React.createElement("ellipse", { cx: x, cy: 32, rx: 7, ry: 10, className: "bulb-glass" }));
+    });
+    return /* @__PURE__ */ React.createElement("svg", { className: "lights " + size, viewBox: "0 0 320 46", role: "img", "aria-label": `${n} of 8 lights on` }, /* @__PURE__ */ React.createElement("path", { className: "wire", d: "M0 6 Q20 26 40 12 Q60 26 80 12 Q100 26 120 12 Q140 26 160 12 Q180 26 200 12 Q220 26 240 12 Q260 26 280 12 Q300 26 320 6" }), bulbs);
   }
   function Btn({ children, onClick, kind = "gold", className = "", disabled, big, ...rest }) {
     return /* @__PURE__ */ React.createElement(
@@ -1525,16 +1548,16 @@ a.chip { text-decoration: none; display: inline-block; }
         }
       };
       const star = (x, y, r) => {
-        for (let t = 0; t < 2; t++) {
-          ctx.beginPath();
-          for (let k = 0; k < 3; k++) {
-            const ang = Math.PI * 2 * k / 3 + (t ? Math.PI : 0) - Math.PI / 2;
-            const px = x + Math.cos(ang) * r, py = y + Math.sin(ang) * r;
-            k ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
-          }
-          ctx.closePath();
-          ctx.stroke();
+        ctx.beginPath();
+        for (let k = 0; k < 10; k++) {
+          const ang = Math.PI * k / 5 - Math.PI / 2;
+          const rr = k % 2 ? r * 0.45 : r;
+          const px = x + Math.cos(ang) * rr, py = y + Math.sin(ang) * rr;
+          k ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
         }
+        ctx.closePath();
+        ctx.fillStyle = ctx.strokeStyle;
+        ctx.fill();
       };
       burst();
       const iv = setInterval(burst, 2600);
@@ -1628,7 +1651,7 @@ a.chip { text-decoration: none; display: inline-block; }
       local.set("lf-name", n);
       onJoin(c, n);
     };
-    return /* @__PURE__ */ React.createElement("div", { className: "screen landing" }, /* @__PURE__ */ React.createElement("div", { className: "landing-inner" }, /* @__PURE__ */ React.createElement("div", { className: "text-center" }, /* @__PURE__ */ React.createElement(Menorah, { lit: 8, size: "lg" }), /* @__PURE__ */ React.createElement("h1", { className: "display title" }, "Latke Feud"), /* @__PURE__ */ React.createElement("p", { className: "tagline" }, "The family says\u2026 and the family is never wrong."), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-2 justify-center mt-3" }, /* @__PURE__ */ React.createElement("a", { className: "chip", href: "#join-panel", onClick: (e) => {
+    return /* @__PURE__ */ React.createElement("div", { className: "screen landing" }, /* @__PURE__ */ React.createElement("div", { className: "landing-inner" }, /* @__PURE__ */ React.createElement("div", { className: "text-center" }, /* @__PURE__ */ React.createElement(Lights, { lit: 8, size: "lg" }), /* @__PURE__ */ React.createElement("h1", { className: "display title" }, "Holiday Feud"), /* @__PURE__ */ React.createElement("p", { className: "tagline" }, "The family says\u2026 and the family is never wrong."), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-2 justify-center mt-3" }, /* @__PURE__ */ React.createElement("a", { className: "chip", href: "#join-panel", onClick: (e) => {
       var _a;
       e.preventDefault();
       (_a = document.getElementById("join-code")) == null ? void 0 : _a.focus();
@@ -2167,6 +2190,7 @@ a.chip { text-decoration: none; display: inline-block; }
         d.teamNames = { A: setup.teamA, B: setup.teamB };
         d.settings.rounds = setup.rounds;
         d.settings.mode = setup.mode;
+        d.settings.pack = setup.pack;
         d.setupApplied = true;
       }, { noUndo: true });
     }, [libLoaded, setup]);
@@ -2283,7 +2307,7 @@ a.chip { text-decoration: none; display: inline-block; }
     }, [players, s.rev]);
     const ids = activeIds(s);
     const isTeams = s.settings.mode === "teams";
-    const header = /* @__PURE__ */ React.createElement("header", { className: "host-header" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-4 min-w-0" }, /* @__PURE__ */ React.createElement("span", { className: "display brand" }, "Latke Feud"), s.phase !== "lobby" && /* @__PURE__ */ React.createElement("span", { className: "round-pill" }, "Round ", Math.max(1, s.roundNo), " of ", s.settings.rounds)), /* @__PURE__ */ React.createElement(Menorah, { lit: s.phase === "lobby" ? 0 : s.roundNo, size: "sm" }), /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 flex-wrap justify-end" }, /* @__PURE__ */ React.createElement("span", { className: "code-pill", "aria-label": `Room code ${code}` }, "Code ", /* @__PURE__ */ React.createElement("b", null, code)), /* @__PURE__ */ React.createElement(SoundToggle, null), /* @__PURE__ */ React.createElement(
+    const header = /* @__PURE__ */ React.createElement("header", { className: "host-header" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-4 min-w-0" }, /* @__PURE__ */ React.createElement("span", { className: "display brand" }, "Holiday Feud"), s.phase !== "lobby" && /* @__PURE__ */ React.createElement("span", { className: "round-pill" }, "Round ", Math.max(1, s.roundNo), " of ", s.settings.rounds)), /* @__PURE__ */ React.createElement(Lights, { lit: s.phase === "lobby" ? 0 : s.roundNo, size: "sm" }), /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 flex-wrap justify-end" }, /* @__PURE__ */ React.createElement("span", { className: "code-pill", "aria-label": `Room code ${code}` }, "Code ", /* @__PURE__ */ React.createElement("b", null, code)), /* @__PURE__ */ React.createElement(SoundToggle, null), /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",
@@ -2321,7 +2345,9 @@ a.chip { text-decoration: none; display: inline-block; }
         d.settings.rounds = Math.max(1, d.settings.rounds - 1);
       }, { noUndo: true }), "aria-label": "Fewer rounds" }, "\u2212"), /* @__PURE__ */ React.createElement("b", null, s.settings.rounds), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => commit((d) => {
         d.settings.rounds = Math.min(15, d.settings.rounds + 1);
-      }, { noUndo: true }), "aria-label": "More rounds" }, "+"))), /* @__PURE__ */ React.createElement("div", { className: "setting" }, /* @__PURE__ */ React.createElement("span", { className: "setting-label" }, "Play as"), /* @__PURE__ */ React.createElement("div", { className: "seg" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: isTeams ? "on" : "", onClick: () => commit((d) => {
+      }, { noUndo: true }), "aria-label": "More rounds" }, "+"))), /* @__PURE__ */ React.createElement("div", { className: "setting" }, /* @__PURE__ */ React.createElement("span", { className: "setting-label" }, "Ready-made questions"), /* @__PURE__ */ React.createElement("div", { className: "seg" }, [["family", PACKS.family], ["hanukkah", PACKS.hanukkah], ["all", "Both"]].map(([k, label]) => /* @__PURE__ */ React.createElement("button", { key: k, type: "button", className: packOf(s) === k ? "on" : "", onClick: () => commit((d) => {
+        d.settings.pack = k;
+      }, { noUndo: true }) }, label)))), /* @__PURE__ */ React.createElement("div", { className: "setting" }, /* @__PURE__ */ React.createElement("span", { className: "setting-label" }, "Play as"), /* @__PURE__ */ React.createElement("div", { className: "seg" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: isTeams ? "on" : "", onClick: () => commit((d) => {
         d.settings.mode = "teams";
       }, { noUndo: true }) }, "Two teams"), /* @__PURE__ */ React.createElement("button", { type: "button", className: !isTeams ? "on" : "", onClick: () => commit((d) => {
         d.settings.mode = "solo";
@@ -2526,9 +2552,9 @@ a.chip { text-decoration: none; display: inline-block; }
         setBusy(false);
       }
     };
-    return /* @__PURE__ */ React.createElement("div", { className: "screen prep" }, /* @__PURE__ */ React.createElement("div", { className: "prep-inner" }, /* @__PURE__ */ React.createElement("h1", { className: "display shared-title" }, "A Latke Feud game for you!"), !loaded ? /* @__PURE__ */ React.createElement("p", { className: "pulse text-xl" }, "Opening the shared game\u2026") : !items.length ? /* @__PURE__ */ React.createElement("div", { className: "panel" }, /* @__PURE__ */ React.createElement("p", { className: "text-lg" }, "This shared game has no questions, or the link is wrong. Ask your friend to send it again."), /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: onCancel }, "Go to the start page")) : /* @__PURE__ */ React.createElement("div", { className: "panel" }, /* @__PURE__ */ React.createElement("p", { className: "text-lg" }, /* @__PURE__ */ React.createElement("b", { className: "gold" }, items.length), " questions \xB7 ", setup.rounds, " rounds \xB7 ", setup.mode === "teams" ? `${setup.teamA} vs ${setup.teamB}` : "everyone for themselves"), /* @__PURE__ */ React.createElement("ol", { className: "shared-list" }, items.map((it) => /* @__PURE__ */ React.createElement("li", { key: it.id }, it.q))), own ? /* @__PURE__ */ React.createElement("p", { className: "muted" }, "This is your own game.") : /* @__PURE__ */ React.createElement("p", { className: "muted" }, "You get your own copy. Change anything you like; your friend's game stays as it is.", mineLoaded && mineItems.length > 0 && /* @__PURE__ */ React.createElement(React.Fragment, null, " The ", mineItems.length, " questions you prepared on this device stay saved under your old set code, ", /* @__PURE__ */ React.createElement("span", { className: "set-code-inline" }, mine), ".")), err2 && /* @__PURE__ */ React.createElement("p", { className: "err" }, err2), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-3" }, /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: take, disabled: busy }, own ? "Open it" : busy ? "Copying\u2026" : "Get this game"), /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: onCancel }, "No thanks")))));
+    return /* @__PURE__ */ React.createElement("div", { className: "screen prep" }, /* @__PURE__ */ React.createElement("div", { className: "prep-inner" }, /* @__PURE__ */ React.createElement("h1", { className: "display shared-title" }, "A Holiday Feud game for you!"), !loaded ? /* @__PURE__ */ React.createElement("p", { className: "pulse text-xl" }, "Opening the shared game\u2026") : !items.length ? /* @__PURE__ */ React.createElement("div", { className: "panel" }, /* @__PURE__ */ React.createElement("p", { className: "text-lg" }, "This shared game has no questions, or the link is wrong. Ask your friend to send it again."), /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: onCancel }, "Go to the start page")) : /* @__PURE__ */ React.createElement("div", { className: "panel" }, /* @__PURE__ */ React.createElement("p", { className: "text-lg" }, /* @__PURE__ */ React.createElement("b", { className: "gold" }, items.length), " questions \xB7 ", setup.rounds, " rounds \xB7 ", setup.mode === "teams" ? `${setup.teamA} vs ${setup.teamB}` : "everyone for themselves"), /* @__PURE__ */ React.createElement("ol", { className: "shared-list" }, items.map((it) => /* @__PURE__ */ React.createElement("li", { key: it.id }, it.q))), own ? /* @__PURE__ */ React.createElement("p", { className: "muted" }, "This is your own game.") : /* @__PURE__ */ React.createElement("p", { className: "muted" }, "You get your own copy. Change anything you like; your friend's game stays as it is.", mineLoaded && mineItems.length > 0 && /* @__PURE__ */ React.createElement(React.Fragment, null, " The ", mineItems.length, " questions you prepared on this device stay saved under your old set code, ", /* @__PURE__ */ React.createElement("span", { className: "set-code-inline" }, mine), ".")), err2 && /* @__PURE__ */ React.createElement("p", { className: "err" }, err2), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-3" }, /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: take, disabled: busy }, own ? "Open it" : busy ? "Copying\u2026" : "Get this game"), /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: onCancel }, "No thanks")))));
   }
-  var defaultSetup = () => ({ title: "", teamA: TEAMS.A.name, teamB: TEAMS.B.name, rounds: 6, mode: "teams" });
+  var defaultSetup = () => ({ title: "", teamA: TEAMS.A.name, teamB: TEAMS.B.name, rounds: 6, mode: "teams", pack: "family" });
   function cleanSetup(g) {
     const d = defaultSetup();
     if (!g || typeof g !== "object") return d;
@@ -2537,6 +2563,7 @@ a.chip { text-decoration: none; display: inline-block; }
       teamA: clean(g.teamA, 24) || d.teamA,
       teamB: clean(g.teamB, 24) || d.teamB,
       rounds: Math.max(1, Math.min(30, Math.round(Number(g.rounds) || d.rounds))),
+      pack: ["family", "hanukkah", "all"].includes(g.pack) ? g.pack : "family",
       mode: g.mode === "solo" ? "solo" : "teams"
     };
   }
@@ -2934,10 +2961,10 @@ a.chip { text-decoration: none; display: inline-block; }
       setOther("");
       setMsg("Loaded that question set.");
     };
-    return /* @__PURE__ */ React.createElement("div", { className: "screen prep" }, /* @__PURE__ */ React.createElement("div", { className: "prep-inner" }, /* @__PURE__ */ React.createElement("div", { className: "prep-head" }, /* @__PURE__ */ React.createElement("h1", { className: "display" }, "Prepare your game"), /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: onBack }, "Back")), /* @__PURE__ */ React.createElement("p", { className: "prep-lead" }, "Set up your game days ahead: team names, rounds, and your own questions and answers. Everything saves automatically and is still here when you come back. Players never see this screen. On party night, tap ", /* @__PURE__ */ React.createElement("b", null, "Host a new game"), " on the same device, and during the game tap ", /* @__PURE__ */ React.createElement("b", null, "My next question"), " to play your questions in order."), /* @__PURE__ */ React.createElement("section", { className: "panel" }, /* @__PURE__ */ React.createElement("h2", { className: "display text-2xl text-[var(--gold)]" }, "Game setup"), /* @__PURE__ */ React.createElement("label", { className: "field" }, /* @__PURE__ */ React.createElement("span", null, "Game name"), /* @__PURE__ */ React.createElement("input", { id: "setup-title", className: "input", value: setup.title, maxLength: 40, placeholder: "Chanukah night 3 at Bubby's", onChange: (e) => {
+    return /* @__PURE__ */ React.createElement("div", { className: "screen prep" }, /* @__PURE__ */ React.createElement("div", { className: "prep-inner" }, /* @__PURE__ */ React.createElement("div", { className: "prep-head" }, /* @__PURE__ */ React.createElement("h1", { className: "display" }, "Prepare your game"), /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: onBack }, "Back")), /* @__PURE__ */ React.createElement("p", { className: "prep-lead" }, "Set up your game days ahead: team names, rounds, and your own questions and answers. Everything saves automatically and is still here when you come back. Players never see this screen. On party night, tap ", /* @__PURE__ */ React.createElement("b", null, "Host a new game"), " on the same device, and during the game tap ", /* @__PURE__ */ React.createElement("b", null, "My next question"), " to play your questions in order."), /* @__PURE__ */ React.createElement("section", { className: "panel" }, /* @__PURE__ */ React.createElement("h2", { className: "display text-2xl text-[var(--gold)]" }, "Game setup"), /* @__PURE__ */ React.createElement("label", { className: "field" }, /* @__PURE__ */ React.createElement("span", null, "Game name"), /* @__PURE__ */ React.createElement("input", { id: "setup-title", className: "input", value: setup.title, maxLength: 40, placeholder: "Holiday night at Grandma's", onChange: (e) => {
       saveSetup({ title: e.target.value });
       account == null ? void 0 : account.renameGame(setId, e.target.value);
-    } })), /* @__PURE__ */ React.createElement("div", { className: "setup-grid" }, /* @__PURE__ */ React.createElement("label", { className: "field" }, /* @__PURE__ */ React.createElement("span", null, "Team 1 name"), /* @__PURE__ */ React.createElement("input", { id: "setup-team-a", className: "input", value: setup.teamA, maxLength: 24, onChange: (e) => saveSetup({ teamA: e.target.value }) })), /* @__PURE__ */ React.createElement("label", { className: "field" }, /* @__PURE__ */ React.createElement("span", null, "Team 2 name"), /* @__PURE__ */ React.createElement("input", { id: "setup-team-b", className: "input", value: setup.teamB, maxLength: 24, onChange: (e) => saveSetup({ teamB: e.target.value }) }))), /* @__PURE__ */ React.createElement("div", { className: "settings" }, /* @__PURE__ */ React.createElement("div", { className: "setting" }, /* @__PURE__ */ React.createElement("span", { className: "setting-label" }, "Rounds"), /* @__PURE__ */ React.createElement("div", { className: "stepper" }, /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => saveSetup({ rounds: Math.max(1, setup.rounds - 1) }), "aria-label": "Fewer rounds" }, "\u2212"), /* @__PURE__ */ React.createElement("b", null, setup.rounds), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => saveSetup({ rounds: Math.min(30, setup.rounds + 1) }), "aria-label": "More rounds" }, "+")), library.length > 0 && setup.rounds !== library.length && /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip", onClick: () => saveSetup({ rounds: Math.min(30, library.length) }) }, "Match my ", library.length, " questions")), /* @__PURE__ */ React.createElement("div", { className: "setting" }, /* @__PURE__ */ React.createElement("span", { className: "setting-label" }, "Play as"), /* @__PURE__ */ React.createElement("div", { className: "seg" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: setup.mode === "teams" ? "on" : "", onClick: () => saveSetup({ mode: "teams" }) }, "Two teams"), /* @__PURE__ */ React.createElement("button", { type: "button", className: setup.mode === "solo" ? "on" : "", onClick: () => saveSetup({ mode: "solo" }) }, "Everyone for themselves")))), /* @__PURE__ */ React.createElement("p", { className: "muted text-sm" }, "Saved automatically. When you host from this device, the game starts with these settings.")), /* @__PURE__ */ React.createElement("section", { className: "panel" }, /* @__PURE__ */ React.createElement("h2", { className: "display text-2xl text-[var(--gold)]" }, "Your questions ", loaded ? `(${library.length})` : ""), /* @__PURE__ */ React.createElement(QuestionLibrary, { items: library, save, used: [], err: err2 })), /* @__PURE__ */ React.createElement("section", { className: "panel" }, /* @__PURE__ */ React.createElement("h2", { className: "display text-2xl text-[var(--gold)]" }, "Share with friends"), /* @__PURE__ */ React.createElement("p", null, "Send this link to a friend who wants to host their own game with your questions. They get their own copy, so their changes never touch yours. Friends who only play in your game don't need it: they join with the room code on your TV."), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-2" }, /* @__PURE__ */ React.createElement("input", { id: "share-link", ref: shareRef, className: "input flex-1 min-w-[14rem] share-in", readOnly: true, value: shareLink(setId), onFocus: (e) => e.target.select() }), /* @__PURE__ */ React.createElement("button", { type: "button", className: "btn btn-gold", onClick: () => copyText(shareLink(setId), shareRef.current, setShareMsg) }, "Copy link")), shareMsg && /* @__PURE__ */ React.createElement("p", { className: "flash" }, shareMsg), /* @__PURE__ */ React.createElement("p", { className: "muted text-sm" }, "The link shows the answers too, so only send it to people who won't be playing your game.")), /* @__PURE__ */ React.createElement("section", { className: "panel" }, /* @__PURE__ */ React.createElement("h2", { className: "display text-xl" }, "Your private set code"), /* @__PURE__ */ React.createElement("p", null, "Your questions are saved under this code, and this device remembers it. To edit or host them from another device, type the code there."), /* @__PURE__ */ React.createElement("p", { className: "set-code" }, setId), /* @__PURE__ */ React.createElement("form", { className: "flex flex-wrap gap-2", onSubmit: switchSet }, /* @__PURE__ */ React.createElement("input", { id: "set-code", className: "input flex-1 min-w-[12rem]", value: other, onChange: (e) => setOther(e.target.value), placeholder: "Use a set code from another device", autoComplete: "off" }), /* @__PURE__ */ React.createElement("button", { type: "submit", className: "btn btn-ghost", disabled: !other.trim() }, "Load")), msg && /* @__PURE__ */ React.createElement("p", { className: "flash" }, msg)), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-3" }, /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: onHost }, "Host a game", library.length ? ` with these ${library.length} questions` : ""), /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: onBack }, "Back"))));
+    } })), /* @__PURE__ */ React.createElement("div", { className: "setup-grid" }, /* @__PURE__ */ React.createElement("label", { className: "field" }, /* @__PURE__ */ React.createElement("span", null, "Team 1 name"), /* @__PURE__ */ React.createElement("input", { id: "setup-team-a", className: "input", value: setup.teamA, maxLength: 24, onChange: (e) => saveSetup({ teamA: e.target.value }) })), /* @__PURE__ */ React.createElement("label", { className: "field" }, /* @__PURE__ */ React.createElement("span", null, "Team 2 name"), /* @__PURE__ */ React.createElement("input", { id: "setup-team-b", className: "input", value: setup.teamB, maxLength: 24, onChange: (e) => saveSetup({ teamB: e.target.value }) }))), /* @__PURE__ */ React.createElement("div", { className: "settings" }, /* @__PURE__ */ React.createElement("div", { className: "setting" }, /* @__PURE__ */ React.createElement("span", { className: "setting-label" }, "Rounds"), /* @__PURE__ */ React.createElement("div", { className: "stepper" }, /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => saveSetup({ rounds: Math.max(1, setup.rounds - 1) }), "aria-label": "Fewer rounds" }, "\u2212"), /* @__PURE__ */ React.createElement("b", null, setup.rounds), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => saveSetup({ rounds: Math.min(30, setup.rounds + 1) }), "aria-label": "More rounds" }, "+")), library.length > 0 && setup.rounds !== library.length && /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip", onClick: () => saveSetup({ rounds: Math.min(30, library.length) }) }, "Match my ", library.length, " questions")), /* @__PURE__ */ React.createElement("div", { className: "setting" }, /* @__PURE__ */ React.createElement("span", { className: "setting-label" }, "Ready-made questions"), /* @__PURE__ */ React.createElement("div", { className: "seg" }, [["family", PACKS.family], ["hanukkah", PACKS.hanukkah], ["all", "Both"]].map(([k, label]) => /* @__PURE__ */ React.createElement("button", { key: k, type: "button", className: setup.pack === k ? "on" : "", onClick: () => saveSetup({ pack: k }) }, label)))), /* @__PURE__ */ React.createElement("div", { className: "setting" }, /* @__PURE__ */ React.createElement("span", { className: "setting-label" }, "Play as"), /* @__PURE__ */ React.createElement("div", { className: "seg" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: setup.mode === "teams" ? "on" : "", onClick: () => saveSetup({ mode: "teams" }) }, "Two teams"), /* @__PURE__ */ React.createElement("button", { type: "button", className: setup.mode === "solo" ? "on" : "", onClick: () => saveSetup({ mode: "solo" }) }, "Everyone for themselves")))), /* @__PURE__ */ React.createElement("p", { className: "muted text-sm" }, "Saved automatically. When you host from this device, the game starts with these settings.")), /* @__PURE__ */ React.createElement("section", { className: "panel" }, /* @__PURE__ */ React.createElement("h2", { className: "display text-2xl text-[var(--gold)]" }, "Your questions ", loaded ? `(${library.length})` : ""), /* @__PURE__ */ React.createElement(QuestionLibrary, { items: library, save, used: [], err: err2 })), /* @__PURE__ */ React.createElement("section", { className: "panel" }, /* @__PURE__ */ React.createElement("h2", { className: "display text-2xl text-[var(--gold)]" }, "Share with friends"), /* @__PURE__ */ React.createElement("p", null, "Send this link to a friend who wants to host their own game with your questions. They get their own copy, so their changes never touch yours. Friends who only play in your game don't need it: they join with the room code on your TV."), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-2" }, /* @__PURE__ */ React.createElement("input", { id: "share-link", ref: shareRef, className: "input flex-1 min-w-[14rem] share-in", readOnly: true, value: shareLink(setId), onFocus: (e) => e.target.select() }), /* @__PURE__ */ React.createElement("button", { type: "button", className: "btn btn-gold", onClick: () => copyText(shareLink(setId), shareRef.current, setShareMsg) }, "Copy link")), shareMsg && /* @__PURE__ */ React.createElement("p", { className: "flash" }, shareMsg), /* @__PURE__ */ React.createElement("p", { className: "muted text-sm" }, "The link shows the answers too, so only send it to people who won't be playing your game.")), /* @__PURE__ */ React.createElement("section", { className: "panel" }, /* @__PURE__ */ React.createElement("h2", { className: "display text-xl" }, "Your private set code"), /* @__PURE__ */ React.createElement("p", null, "Your questions are saved under this code, and this device remembers it. To edit or host them from another device, type the code there."), /* @__PURE__ */ React.createElement("p", { className: "set-code" }, setId), /* @__PURE__ */ React.createElement("form", { className: "flex flex-wrap gap-2", onSubmit: switchSet }, /* @__PURE__ */ React.createElement("input", { id: "set-code", className: "input flex-1 min-w-[12rem]", value: other, onChange: (e) => setOther(e.target.value), placeholder: "Use a set code from another device", autoComplete: "off" }), /* @__PURE__ */ React.createElement("button", { type: "submit", className: "btn btn-ghost", disabled: !other.trim() }, "Load")), msg && /* @__PURE__ */ React.createElement("p", { className: "flash" }, msg)), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-3" }, /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: onHost }, "Host a game", library.length ? ` with these ${library.length} questions` : ""), /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: onBack }, "Back"))));
   }
   function HostTools({ s, act, live, library, saveLibrary, libErr, pin, code, onClose }) {
     var _a, _b;
@@ -2974,7 +3001,7 @@ a.chip { text-decoration: none; display: inline-block; }
       act.skipRound();
       setConfirmSkip(false);
       onClose();
-    } }, "Yes, skip it"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip", onClick: () => setConfirmSkip(false) }, "No")) : /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip", onClick: () => setConfirmSkip(true) }, "Skip this round (no points)")), /* @__PURE__ */ React.createElement("section", { className: "tool-sec" }, /* @__PURE__ */ React.createElement("h3", null, live ? "Switch to a different question" : "Choose the next question"), /* @__PURE__ */ React.createElement("select", { id: "tool-q", className: "select w-full", value: qPick, onChange: (e) => setQPick(e.target.value) }, /* @__PURE__ */ React.createElement("option", { value: "" }, "Pick a question\u2026"), library.length > 0 && /* @__PURE__ */ React.createElement("optgroup", { label: "My questions" }, library.map((it) => /* @__PURE__ */ React.createElement("option", { key: it.id, value: "m:" + it.id }, (s.usedMine || []).includes(it.id) ? "\u2713 " : "", it.q))), /* @__PURE__ */ React.createElement("optgroup", { label: "Built-in questions" }, QUESTIONS.map((q, i) => /* @__PURE__ */ React.createElement("option", { key: i, value: "b:" + i }, s.usedQ.includes(i) ? "\u2713 " : "", q.q)))), /* @__PURE__ */ React.createElement("div", { className: "tool-row" }, /* @__PURE__ */ React.createElement("div", { className: "seg" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: qMode === "open" || qMode === "board" && mineNoBoard ? "on" : "", onClick: () => setQMode("open") }, "Just buzz in"), /* @__PURE__ */ React.createElement("button", { type: "button", className: qMode === "board" && !mineNoBoard ? "on" : "", disabled: mineNoBoard, onClick: () => setQMode("board") }, "With its answer board"), /* @__PURE__ */ React.createElement("button", { type: "button", className: qMode === "survey" ? "on" : "", onClick: () => setQMode("survey") }, "Family survey"))), /* @__PURE__ */ React.createElement("div", { className: "tool-row" }, /* @__PURE__ */ React.createElement(Btn, { onClick: () => {
+    } }, "Yes, skip it"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip", onClick: () => setConfirmSkip(false) }, "No")) : /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip", onClick: () => setConfirmSkip(true) }, "Skip this round (no points)")), /* @__PURE__ */ React.createElement("section", { className: "tool-sec" }, /* @__PURE__ */ React.createElement("h3", null, live ? "Switch to a different question" : "Choose the next question"), /* @__PURE__ */ React.createElement("select", { id: "tool-q", className: "select w-full", value: qPick, onChange: (e) => setQPick(e.target.value) }, /* @__PURE__ */ React.createElement("option", { value: "" }, "Pick a question\u2026"), library.length > 0 && /* @__PURE__ */ React.createElement("optgroup", { label: "My questions" }, library.map((it) => /* @__PURE__ */ React.createElement("option", { key: it.id, value: "m:" + it.id }, (s.usedMine || []).includes(it.id) ? "\u2713 " : "", it.q))), Object.entries(PACKS).map(([k, label]) => /* @__PURE__ */ React.createElement("optgroup", { key: k, label: `Ready-made: ${label}` }, QUESTIONS.map((q, i) => q.p === k && /* @__PURE__ */ React.createElement("option", { key: i, value: "b:" + i }, s.usedQ.includes(i) ? "\u2713 " : "", q.q))))), /* @__PURE__ */ React.createElement("div", { className: "tool-row" }, /* @__PURE__ */ React.createElement("div", { className: "seg" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: qMode === "open" || qMode === "board" && mineNoBoard ? "on" : "", onClick: () => setQMode("open") }, "Just buzz in"), /* @__PURE__ */ React.createElement("button", { type: "button", className: qMode === "board" && !mineNoBoard ? "on" : "", disabled: mineNoBoard, onClick: () => setQMode("board") }, "With its answer board"), /* @__PURE__ */ React.createElement("button", { type: "button", className: qMode === "survey" ? "on" : "", onClick: () => setQMode("survey") }, "Family survey"))), /* @__PURE__ */ React.createElement("div", { className: "tool-row" }, /* @__PURE__ */ React.createElement(Btn, { onClick: () => {
       act.playQuestion(choice, mineNoBoard && qMode === "board" ? "open" : qMode);
       setQPick("");
       onClose();
@@ -3017,7 +3044,7 @@ a.chip { text-decoration: none; display: inline-block; }
       [next[i], next[j]] = [next[j], next[i]];
       save(next);
     };
-    return /* @__PURE__ */ React.createElement("div", { className: "qlib" }, /* @__PURE__ */ React.createElement("form", { className: "qform", onSubmit: submit }, /* @__PURE__ */ React.createElement("label", { className: "field" }, /* @__PURE__ */ React.createElement("span", null, "Question"), /* @__PURE__ */ React.createElement("input", { id: "myq-text", className: "input", value: f.q, maxLength: 120, onChange: (e) => setF({ ...f, q: e.target.value }), placeholder: "Name something Uncle Shlomo always brings to the party" })), /* @__PURE__ */ React.createElement("div", { className: "qrows" }, /* @__PURE__ */ React.createElement("span", { className: "qhead" }, "Answers, top answer first"), /* @__PURE__ */ React.createElement("span", { className: "qhead" }, "Points"), f.rows.map((r, i) => /* @__PURE__ */ React.createElement(React.Fragment, { key: i }, /* @__PURE__ */ React.createElement("input", { id: "myq-a" + i, className: "input", value: r.t, maxLength: 32, onChange: (e) => setRow(i, "t", e.target.value), placeholder: `Answer ${i + 1}`, "aria-label": `Answer ${i + 1}` }), /* @__PURE__ */ React.createElement("input", { id: "myq-p" + i, className: "input", value: r.p, inputMode: "numeric", maxLength: 3, onChange: (e) => setRow(i, "p", e.target.value.replace(/[^0-9]/g, "")), placeholder: String(AUTO_PTS[i]), "aria-label": `Points for answer ${i + 1}` })))), /* @__PURE__ */ React.createElement("p", { className: "muted text-sm" }, "Leave the points empty to score them in the order you typed. Answers are optional: without them, players just buzz in and you judge the answer."), /* @__PURE__ */ React.createElement("div", { className: "tool-row" }, /* @__PURE__ */ React.createElement(Btn, { type: "submit" }, f.id ? "Save changes" : "Save question"), (f.id || f.q) && /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip", onClick: () => {
+    return /* @__PURE__ */ React.createElement("div", { className: "qlib" }, /* @__PURE__ */ React.createElement("form", { className: "qform", onSubmit: submit }, /* @__PURE__ */ React.createElement("label", { className: "field" }, /* @__PURE__ */ React.createElement("span", null, "Question"), /* @__PURE__ */ React.createElement("input", { id: "myq-text", className: "input", value: f.q, maxLength: 120, onChange: (e) => setF({ ...f, q: e.target.value }), placeholder: "Name something Uncle Joe always brings to the party" })), /* @__PURE__ */ React.createElement("div", { className: "qrows" }, /* @__PURE__ */ React.createElement("span", { className: "qhead" }, "Answers, top answer first"), /* @__PURE__ */ React.createElement("span", { className: "qhead" }, "Points"), f.rows.map((r, i) => /* @__PURE__ */ React.createElement(React.Fragment, { key: i }, /* @__PURE__ */ React.createElement("input", { id: "myq-a" + i, className: "input", value: r.t, maxLength: 32, onChange: (e) => setRow(i, "t", e.target.value), placeholder: `Answer ${i + 1}`, "aria-label": `Answer ${i + 1}` }), /* @__PURE__ */ React.createElement("input", { id: "myq-p" + i, className: "input", value: r.p, inputMode: "numeric", maxLength: 3, onChange: (e) => setRow(i, "p", e.target.value.replace(/[^0-9]/g, "")), placeholder: String(AUTO_PTS[i]), "aria-label": `Points for answer ${i + 1}` })))), /* @__PURE__ */ React.createElement("p", { className: "muted text-sm" }, "Leave the points empty to score them in the order you typed. Answers are optional: without them, players just buzz in and you judge the answer."), /* @__PURE__ */ React.createElement("div", { className: "tool-row" }, /* @__PURE__ */ React.createElement(Btn, { type: "submit" }, f.id ? "Save changes" : "Save question"), (f.id || f.q) && /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip", onClick: () => {
       setF(blankForm());
       setMsg("");
     } }, f.id ? "Cancel editing" : "Clear"), msg && /* @__PURE__ */ React.createElement("span", { className: "flash" }, msg)), err2 === "invalid_argument" && /* @__PURE__ */ React.createElement("p", { className: "err" }, "Couldn't save. Only the game's owner or an Editor can save questions.")), items.length > 0 ? /* @__PURE__ */ React.createElement("ol", { className: "qlist" }, items.map((it, i) => /* @__PURE__ */ React.createElement("li", { key: it.id }, /* @__PURE__ */ React.createElement("div", { className: "qtext" }, /* @__PURE__ */ React.createElement("b", null, used.includes(it.id) ? "\u2713 " : "", it.q), /* @__PURE__ */ React.createElement("span", { className: "muted text-sm" }, it.a.length ? it.a.map((r) => `${r[0]} (${r[1]})`).join(" \xB7 ") : "Buzz in, you judge")), /* @__PURE__ */ React.createElement("div", { className: "qbtns" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip", onClick: () => move(i, -1), disabled: i === 0, "aria-label": "Move up" }, "\u2191"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip", onClick: () => move(i, 1), disabled: i === items.length - 1, "aria-label": "Move down" }, "\u2193"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip", onClick: () => edit(it) }, "Edit"), del === it.id ? /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip chip-warn", onClick: () => {
@@ -3074,7 +3101,7 @@ a.chip { text-decoration: none; display: inline-block; }
       local.del("lf-player");
       setTimeout(onLeave, 250);
     };
-    const frame = (body, opts = {}) => /* @__PURE__ */ React.createElement("div", { className: "screen phone" + (opts.cls ? " " + opts.cls : "") }, /* @__PURE__ */ React.createElement("header", { className: "phone-header" }, /* @__PURE__ */ React.createElement("span", { className: "display brand-sm" }, "Latke Feud"), /* @__PURE__ */ React.createElement("span", { className: "muted text-sm" }, name, " \xB7 ", code)), sendErr === "invalid_argument" && !room && /* @__PURE__ */ React.createElement("div", { className: "sync-banner", role: "alert" }, "Your phone can see the game but can't send to it. Ask the host to share the game with you with edit access, then reload."), /* @__PURE__ */ React.createElement("main", { className: "phone-main" }, body), /* @__PURE__ */ React.createElement("footer", { className: "phone-footer" }, /* @__PURE__ */ React.createElement(SoundToggle, null), /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip", onClick: leave }, "Leave game")));
+    const frame = (body, opts = {}) => /* @__PURE__ */ React.createElement("div", { className: "screen phone" + (opts.cls ? " " + opts.cls : "") }, /* @__PURE__ */ React.createElement("header", { className: "phone-header" }, /* @__PURE__ */ React.createElement("span", { className: "display brand-sm" }, "Holiday Feud"), /* @__PURE__ */ React.createElement("span", { className: "muted text-sm" }, name, " \xB7 ", code)), sendErr === "invalid_argument" && !room && /* @__PURE__ */ React.createElement("div", { className: "sync-banner", role: "alert" }, "Your phone can see the game but can't send to it. Ask the host to share the game with you with edit access, then reload."), /* @__PURE__ */ React.createElement("main", { className: "phone-main" }, body), /* @__PURE__ */ React.createElement("footer", { className: "phone-footer" }, /* @__PURE__ */ React.createElement(SoundToggle, null), /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip", onClick: leave }, "Leave game")));
     if (!s) {
       if (status === "missing") return frame(
         /* @__PURE__ */ React.createElement("div", { className: "phone-card" }, /* @__PURE__ */ React.createElement("h2", { className: "display text-3xl" }, "No game called ", code), /* @__PURE__ */ React.createElement("p", null, "Check the code on the TV and try again."), /* @__PURE__ */ React.createElement("p", { className: "muted" }, WEB ? `The TV has to host the game on ${SITE} too.` : `The TV has to host the game on this same claude.ai link. For the party, everyone should use ${SITE}.`), /* @__PURE__ */ React.createElement(Btn, { onClick: onLeave }, "Back"))
@@ -3161,7 +3188,7 @@ a.chip { text-decoration: none; display: inline-block; }
       const top = (_r = (_q = st[0]) == null ? void 0 : _q.score) != null ? _r : 0;
       const won = st.some((x) => x.side === mySide && x.score === top);
       return frame(
-        /* @__PURE__ */ React.createElement("div", { className: "phone-card" }, won && /* @__PURE__ */ React.createElement(Confetti, null), /* @__PURE__ */ React.createElement("p", { className: "eyebrow" }, "Final scores"), /* @__PURE__ */ React.createElement("h2", { className: "display text-4xl" }, won ? "You won! Mazel tov!" : `${st.filter((x) => x.score === top).map((x) => x.name).join(" & ")} won!`), /* @__PURE__ */ React.createElement(ScoreTable, { st, inline: true }), /* @__PURE__ */ React.createElement("p", { className: "muted" }, "Chag sameach!"))
+        /* @__PURE__ */ React.createElement("div", { className: "phone-card" }, won && /* @__PURE__ */ React.createElement(Confetti, null), /* @__PURE__ */ React.createElement("p", { className: "eyebrow" }, "Final scores"), /* @__PURE__ */ React.createElement("h2", { className: "display text-4xl" }, won ? "You won! Congratulations!" : `${st.filter((x) => x.score === top).map((x) => x.name).join(" & ")} won!`), /* @__PURE__ */ React.createElement(ScoreTable, { st, inline: true }), /* @__PURE__ */ React.createElement("p", { className: "muted" }, "Happy holidays!"))
       );
     }
     return frame(/* @__PURE__ */ React.createElement("div", { className: "phone-card" }, /* @__PURE__ */ React.createElement("p", null, "Watch the big screen.")));

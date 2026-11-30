@@ -26,11 +26,11 @@ const head = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#071338">
-<meta name="description" content="A Hanukkah survey party game. The TV hosts the board, phones join with a room code.">
-<meta property="og:title" content="Latke Feud">
-<meta property="og:description" content="Our family Hanukkah game. Open the link, type the room code, buzz in!">
+<meta name="description" content="A family holiday survey party game. The TV hosts the board, phones join with a room code.">
+<meta property="og:title" content="Holiday Feud">
+<meta property="og:description" content="Our family holiday game. Open the link, type the room code, buzz in!">
 <meta property="og:image" content="/thumb.png">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%95%8E%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%AD%90%3C/text%3E%3C/svg%3E">
 `;
 const web = head + tpl
   .replace('<link rel="artifact-thumbnail" href="thumb.png">\n', "")

@@ -1,4 +1,4 @@
-<title>Latke Feud</title>
+<title>Holiday Feud</title>
 <link rel="artifact-thumbnail" href="thumb.png">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -102,18 +102,15 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outl
 .big-input { font-size: 1.5rem; text-align: center; }
 .field { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
 
-/* Menorah */
-.menorah { display: inline-flex; flex-direction: column; align-items: center; }
-.menorah .candles { display: flex; align-items: flex-end; gap: var(--gap, 6px); }
-.menorah .candle { position: relative; width: var(--cw, 8px); height: var(--ch, 26px); border-radius: 2px; background: linear-gradient(180deg, #ffffff, #c9d8ff); }
-.menorah .candle.shamash { height: calc(var(--ch, 26px) * 1.35); }
-.menorah .flame { position: absolute; left: 50%; bottom: 100%; width: calc(var(--cw, 8px) * 1.1); height: calc(var(--cw, 8px) * 1.9); transform: translateX(-50%); border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: radial-gradient(circle at 50% 70%, #fff7c2, var(--gold) 45%, rgba(245,140,30,.0) 75%); opacity: 0; transition: opacity .4s; }
-.menorah .candle.on .flame { opacity: 1; animation: flicker 1.6s ease-in-out infinite; transform-origin: 50% 100%; }
-.menorah .candle:nth-child(odd).on .flame { animation-duration: 1.9s; }
-@keyframes flicker { 0%,100% { transform: translateX(-50%) scale(1) rotate(-2deg); } 50% { transform: translateX(-50%) scale(.88, 1.08) rotate(3deg); } }
-.menorah-base { width: 100%; height: var(--bh, 6px); margin-top: 3px; border-radius: 0 0 8px 8px; background: linear-gradient(180deg, var(--gold), var(--gold-deep)); }
-.menorah.sm { --cw: 6px; --ch: 18px; --gap: 5px; --bh: 4px; }
-.menorah.lg { --cw: 14px; --ch: 46px; --gap: 12px; --bh: 9px; margin-bottom: 8px; }
+/* Holiday lights */
+.lights { display: block; overflow: visible; }
+.lights.sm { width: 220px; height: auto; }
+.lights.lg { width: min(440px, 86vw); height: auto; margin: 0 auto 6px; }
+.lights .wire { fill: none; stroke: #2c3a66; stroke-width: 2.5; stroke-linecap: round; }
+.lights .bulb-cap { fill: #3a4774; }
+.lights .bulb-glass { fill: rgba(255,255,255,.2); stroke: rgba(255,255,255,.3); stroke-width: 1; transition: fill .4s; }
+.lights .bulb.on .bulb-glass { fill: var(--c); stroke: rgba(255,255,255,.7); filter: drop-shadow(0 0 6px var(--c)) drop-shadow(0 0 14px var(--c)); animation: twinkle 2.4s ease-in-out infinite; animation-delay: inherit; }
+@keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .65; } }
 
 /* Landing */
 .landing { justify-content: center; }

@@ -1,4 +1,4 @@
-import { QUESTIONS } from "./questions.js";
+import { QUESTIONS, PACKS } from "./questions.js";
 import { rid, makeCode, clean, guessMatches, buildSurveyBoard, bestCard } from "./logic.js";
 import { makeSupabaseDb } from "./supabase-db.js";
 import { Sound } from "./sound.js";
@@ -35,8 +35,8 @@ function myPid() {
 /* ------------------------------------------------------------------ */
 
 const TEAMS = {
-  A: { name: "Team Latke", cls: "team-a" },
-  B: { name: "Team Sufganiyah", cls: "team-b" },
+  A: { name: "Team Cocoa", cls: "team-a" },
+  B: { name: "Team Cookies", cls: "team-b" },
 };
 const SURVEY_MS = 30000;
 const fx = (kind, extra = {}) => ({ k: rid(), kind, t: Date.now(), ...extra });
@@ -68,8 +68,8 @@ function LastResult({ s }) {
   return <><span className="gold">{sideName(s, L.side)}</span> {L.how === "steal" ? "stole" : "banked"} <span className="gold">{L.pts}</span> points!</>;
 }
 const NAME_IDEAS = [
-  "Team Latke", "Team Sufganiyah", "The Dreidel Spinners", "Gelt Getters", "Oil Be There", "The Maccabees",
-  "Applesauce Army", "Sour Cream Squad", "Shamash Squad", "Eight Crazy Nights", "The Crispy Edges", "Nes Gadol",
+  "Team Cocoa", "Team Cookies", "The Snowballs", "Jingle Bellies", "Gingerbread Gang", "The Leftovers",
+  "Merry Mayhem", "Frosty Faces", "Pie Squad", "The Latkes", "Candle Crew", "Ugly Sweater Club",
 ];
 function otherSide(s, side) {
   if (s.settings.mode === "teams") return side === "A" ? "B" : "A";
@@ -132,16 +132,19 @@ function setupFaceoff(s) {
   }
 }
 
+const packOf = (s) => s.settings.pack || "family";
 function pickQuestion(s) {
-  let free = QUESTIONS.map((_, i) => i).filter((i) => !s.usedQ.includes(i));
-  if (!free.length) { s.usedQ = []; free = QUESTIONS.map((_, i) => i); }
+  const pack = packOf(s);
+  const pool = QUESTIONS.map((_, i) => i).filter((i) => pack === "all" || QUESTIONS[i].p === pack);
+  let free = pool.filter((i) => !s.usedQ.includes(i));
+  if (!free.length) { s.usedQ = s.usedQ.filter((i) => !pool.includes(i)); free = pool; }
   const idx = free[Math.floor(Math.random() * free.length)];
   s.usedQ.push(idx);
   return idx;
 }
 
 const WEB = typeof window !== "undefined" && !!window.LF_BACKEND;
-const SITE = "latke-feud.vercel.app";
+const SITE = "holiday-feud.vercel.app";
 
 const AUTO_PTS = [32, 24, 16, 11, 8, 5, 4];
 
@@ -416,25 +419,25 @@ function usePlayers(db, room, code, fast) {
 /* Visual pieces                                                       */
 /* ------------------------------------------------------------------ */
 
-function Menorah({ lit = 0, size = "md" }) {
+// A string of holiday lights; one more bulb lights up each round.
+const BULB_COLORS = ["#f5c542", "#6fa8ff", "#ff5a5f", "#4fd18b", "#ffffff", "#c98bff", "#f5c542", "#6fa8ff"];
+function Lights({ lit = 0, size = "md" }) {
   const n = Math.max(0, Math.min(8, lit));
-  const candles = [];
-  for (let i = 0; i < 9; i++) {
-    const shamash = i === 4;
-    // light from the right, as candles are added each night
-    const pos = i < 4 ? i : i - 1;
-    const on = shamash ? n > 0 : 7 - pos < n;
-    candles.push(
-      <div key={i} className={"candle" + (shamash ? " shamash" : "") + (on ? " on" : "")}>
-        <span className="flame" />
-      </div>
+  const bulbs = BULB_COLORS.map((c, i) => {
+    const x = 20 + i * 40;
+    const on = i < n;
+    return (
+      <g key={i} className={"bulb" + (on ? " on" : "")} style={{ "--c": c, animationDelay: `${(i % 3) * 0.4}s` }}>
+        <rect x={x - 3.5} y={17} width={7} height={6} rx={1.5} className="bulb-cap" />
+        <ellipse cx={x} cy={32} rx={7} ry={10} className="bulb-glass" />
+      </g>
     );
-  }
+  });
   return (
-    <div className={"menorah " + size} aria-label={`${n} of 8 candles lit`}>
-      <div className="candles">{candles}</div>
-      <div className="menorah-base" />
-    </div>
+    <svg className={"lights " + size} viewBox="0 0 320 46" role="img" aria-label={`${n} of 8 lights on`}>
+      <path className="wire" d="M0 6 Q20 26 40 12 Q60 26 80 12 Q100 26 120 12 Q140 26 160 12 Q180 26 200 12 Q220 26 240 12 Q260 26 280 12 Q300 26 320 6" />
+      {bulbs}
+    </svg>
   );
 }
 
@@ -550,16 +553,16 @@ function Confetti() {
       }
     };
     const star = (x, y, r) => {
-      for (let t = 0; t < 2; t++) {
-        ctx.beginPath();
-        for (let k = 0; k < 3; k++) {
-          const ang = (Math.PI * 2 * k) / 3 + (t ? Math.PI : 0) - Math.PI / 2;
-          const px = x + Math.cos(ang) * r, py = y + Math.sin(ang) * r;
-          k ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
-        }
-        ctx.closePath();
-        ctx.stroke();
+      ctx.beginPath();
+      for (let k = 0; k < 10; k++) {
+        const ang = (Math.PI * k) / 5 - Math.PI / 2;
+        const rr = k % 2 ? r * 0.45 : r;
+        const px = x + Math.cos(ang) * rr, py = y + Math.sin(ang) * rr;
+        k ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
       }
+      ctx.closePath();
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.fill();
     };
     burst();
     const iv = setInterval(burst, 2600);
@@ -653,8 +656,8 @@ function Landing({ db, onHost, onResume, onJoin, onPrep, onRemote }) {
     <div className="screen landing">
       <div className="landing-inner">
         <div className="text-center">
-          <Menorah lit={8} size="lg" />
-          <h1 className="display title">Latke Feud</h1>
+          <Lights lit={8} size="lg" />
+          <h1 className="display title">Holiday Feud</h1>
           <p className="tagline">The family says… and the family is never wrong.</p>
           <div className="flex flex-wrap gap-2 justify-center mt-3">
             <a className="chip" href="#join-panel" onClick={(e) => { e.preventDefault(); document.getElementById("join-code")?.focus(); }}>I'm a player</a>
@@ -1176,6 +1179,7 @@ function Host({ db, room, code, initial, onExit }) {
       d.teamNames = { A: setup.teamA, B: setup.teamB };
       d.settings.rounds = setup.rounds;
       d.settings.mode = setup.mode;
+      d.settings.pack = setup.pack;
       d.setupApplied = true;
     }, { noUndo: true });
   }, [libLoaded, setup]);
@@ -1254,10 +1258,10 @@ function Host({ db, room, code, initial, onExit }) {
   const header = (
     <header className="host-header">
       <div className="flex items-center gap-4 min-w-0">
-        <span className="display brand">Latke Feud</span>
+        <span className="display brand">Holiday Feud</span>
         {s.phase !== "lobby" && <span className="round-pill">Round {Math.max(1, s.roundNo)} of {s.settings.rounds}</span>}
       </div>
-      <Menorah lit={s.phase === "lobby" ? 0 : s.roundNo} size="sm" />
+      <Lights lit={s.phase === "lobby" ? 0 : s.roundNo} size="sm" />
       <div className="flex items-center gap-2 flex-wrap justify-end">
         <span className="code-pill" aria-label={`Room code ${code}`}>Code <b>{code}</b></span>
         <SoundToggle />
@@ -1322,6 +1326,14 @@ function Host({ db, room, code, initial, onExit }) {
                   <button type="button" onClick={() => commit((d) => { d.settings.rounds = Math.max(1, d.settings.rounds - 1); }, { noUndo: true })} aria-label="Fewer rounds">−</button>
                   <b>{s.settings.rounds}</b>
                   <button type="button" onClick={() => commit((d) => { d.settings.rounds = Math.min(15, d.settings.rounds + 1); }, { noUndo: true })} aria-label="More rounds">+</button>
+                </div>
+              </div>
+              <div className="setting">
+                <span className="setting-label">Ready-made questions</span>
+                <div className="seg">
+                  {[["family", PACKS.family], ["hanukkah", PACKS.hanukkah], ["all", "Both"]].map(([k, label]) => (
+                    <button key={k} type="button" className={packOf(s) === k ? "on" : ""} onClick={() => commit((d) => { d.settings.pack = k; }, { noUndo: true })}>{label}</button>
+                  ))}
                 </div>
               </div>
               <div className="setting">
@@ -1727,7 +1739,7 @@ function SharedGame({ db, setId, onDone, onCancel, account }) {
   return (
     <div className="screen prep">
       <div className="prep-inner">
-        <h1 className="display shared-title">A Latke Feud game for you!</h1>
+        <h1 className="display shared-title">A Holiday Feud game for you!</h1>
         {!loaded ? <p className="pulse text-xl">Opening the shared game…</p> : !items.length ? (
           <div className="panel"><p className="text-lg">This shared game has no questions, or the link is wrong. Ask your friend to send it again.</p><Btn kind="ghost" onClick={onCancel}>Go to the start page</Btn></div>
         ) : (
@@ -1751,7 +1763,7 @@ function SharedGame({ db, setId, onDone, onCancel, account }) {
   );
 }
 
-const defaultSetup = () => ({ title: "", teamA: TEAMS.A.name, teamB: TEAMS.B.name, rounds: 6, mode: "teams" });
+const defaultSetup = () => ({ title: "", teamA: TEAMS.A.name, teamB: TEAMS.B.name, rounds: 6, mode: "teams", pack: "family" });
 function cleanSetup(g) {
   const d = defaultSetup();
   if (!g || typeof g !== "object") return d;
@@ -1760,6 +1772,7 @@ function cleanSetup(g) {
     teamA: clean(g.teamA, 24) || d.teamA,
     teamB: clean(g.teamB, 24) || d.teamB,
     rounds: Math.max(1, Math.min(30, Math.round(Number(g.rounds) || d.rounds))),
+    pack: ["family", "hanukkah", "all"].includes(g.pack) ? g.pack : "family",
     mode: g.mode === "solo" ? "solo" : "teams",
   };
 }
@@ -2242,7 +2255,7 @@ function Prep({ db, onBack, onHost, account, initialSetId }) {
           <h2 className="display text-2xl text-[var(--gold)]">Game setup</h2>
           <label className="field">
             <span>Game name</span>
-            <input id="setup-title" className="input" value={setup.title} maxLength={40} placeholder="Chanukah night 3 at Bubby's" onChange={(e) => { saveSetup({ title: e.target.value }); account?.renameGame(setId, e.target.value); }} />
+            <input id="setup-title" className="input" value={setup.title} maxLength={40} placeholder="Holiday night at Grandma's" onChange={(e) => { saveSetup({ title: e.target.value }); account?.renameGame(setId, e.target.value); }} />
           </label>
           <div className="setup-grid">
             <label className="field">
@@ -2263,6 +2276,14 @@ function Prep({ db, onBack, onHost, account, initialSetId }) {
                 <button type="button" onClick={() => saveSetup({ rounds: Math.min(30, setup.rounds + 1) })} aria-label="More rounds">+</button>
               </div>
               {library.length > 0 && setup.rounds !== library.length && <button type="button" className="chip" onClick={() => saveSetup({ rounds: Math.min(30, library.length) })}>Match my {library.length} questions</button>}
+            </div>
+            <div className="setting">
+              <span className="setting-label">Ready-made questions</span>
+              <div className="seg">
+                {[["family", PACKS.family], ["hanukkah", PACKS.hanukkah], ["all", "Both"]].map(([k, label]) => (
+                  <button key={k} type="button" className={setup.pack === k ? "on" : ""} onClick={() => saveSetup({ pack: k })}>{label}</button>
+                ))}
+              </div>
             </div>
             <div className="setting">
               <span className="setting-label">Play as</span>
@@ -2429,9 +2450,11 @@ function HostTools({ s, act, live, library, saveLibrary, libErr, pin, code, onCl
                 {library.map((it) => <option key={it.id} value={"m:" + it.id}>{(s.usedMine || []).includes(it.id) ? "✓ " : ""}{it.q}</option>)}
               </optgroup>
             )}
-            <optgroup label="Built-in questions">
-              {QUESTIONS.map((q, i) => <option key={i} value={"b:" + i}>{s.usedQ.includes(i) ? "✓ " : ""}{q.q}</option>)}
-            </optgroup>
+            {Object.entries(PACKS).map(([k, label]) => (
+              <optgroup key={k} label={`Ready-made: ${label}`}>
+                {QUESTIONS.map((q, i) => q.p === k && <option key={i} value={"b:" + i}>{s.usedQ.includes(i) ? "✓ " : ""}{q.q}</option>)}
+              </optgroup>
+            ))}
           </select>
           <div className="tool-row">
             <div className="seg">
@@ -2555,7 +2578,7 @@ function QuestionLibrary({ items, save, used, err }) {
       <form className="qform" onSubmit={submit}>
         <label className="field">
           <span>Question</span>
-          <input id="myq-text" className="input" value={f.q} maxLength={120} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Name something Uncle Shlomo always brings to the party" />
+          <input id="myq-text" className="input" value={f.q} maxLength={120} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Name something Uncle Joe always brings to the party" />
         </label>
         <div className="qrows">
           <span className="qhead">Answers, top answer first</span><span className="qhead">Points</span>
@@ -2656,7 +2679,7 @@ function Phone({ db, room, code, name, onLeave }) {
   const frame = (body, opts = {}) => (
     <div className={"screen phone" + (opts.cls ? " " + opts.cls : "")}>
       <header className="phone-header">
-        <span className="display brand-sm">Latke Feud</span>
+        <span className="display brand-sm">Holiday Feud</span>
         <span className="muted text-sm">{name} · {code}</span>
       </header>
       {sendErr === "invalid_argument" && !room && (
@@ -2800,9 +2823,9 @@ function Phone({ db, room, code, name, onLeave }) {
       <div className="phone-card">
         {won && <Confetti />}
         <p className="eyebrow">Final scores</p>
-        <h2 className="display text-4xl">{won ? "You won! Mazel tov!" : `${st.filter((x) => x.score === top).map((x) => x.name).join(" & ")} won!`}</h2>
+        <h2 className="display text-4xl">{won ? "You won! Congratulations!" : `${st.filter((x) => x.score === top).map((x) => x.name).join(" & ")} won!`}</h2>
         <ScoreTable st={st} inline />
-        <p className="muted">Chag sameach!</p>
+        <p className="muted">Happy holidays!</p>
       </div>
     );
   }
