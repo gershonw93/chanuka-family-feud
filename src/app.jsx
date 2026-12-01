@@ -56,7 +56,13 @@ function newGame(code) {
 
 const activeIds = (s) => Object.keys(s.roster || {}).filter((p) => !s.kicked?.[p]);
 const teamOf = (s, pid) => s.assign?.[pid] || s.roster?.[pid]?.team || null;
-const nameOf = (s, pid) => s.roster?.[pid]?.name || "Someone";
+const tabletMode = (s) => s.settings?.playMode === "tablets";
+const isTablet = (s, pid) => !!s.roster?.[pid]?.tablet;
+const nameOf = (s, pid) => {
+  const r = s.roster?.[pid];
+  if (r?.tablet) return teamName(s, r.team);
+  return r?.name || "Someone";
+};
 const sideOf = (s, pid) => (s.settings.mode === "teams" ? teamOf(s, pid) || "A" : pid);
 const teamName = (s, t) => clean(s?.teamNames?.[t], 24) || TEAMS[t]?.name || "A team";
 const sideName = (s, side) => (s.settings.mode === "teams" ? teamName(s, side) : nameOf(s, side));
@@ -109,7 +115,8 @@ function leastPlayed(s, ids) {
 }
 
 function pickFaceoff(s) {
-  const ids = activeIds(s);
+  // Tablet games: the face-off is always the two team buzzers. Phone games: never a tablet.
+  const ids = activeIds(s).filter((p) => (tabletMode(s) ? isTablet(s, p) : !isTablet(s, p)));
   if (s.settings.mode === "teams") {
     const a = leastPlayed(s, ids.filter((p) => teamOf(s, p) === "A"));
     const b = leastPlayed(s, ids.filter((p) => teamOf(s, p) === "B"));
@@ -230,6 +237,7 @@ function resolvePending(d, verdict) {
 // Who may type an answer right now. A new id whenever a new answer is expected.
 function syncTurn(d) {
   let pids = [];
+  if (tabletMode(d)) { d.turn = null; return; } // answers are said out loud; the host taps them
   if (d.phase === "faceoff" && d.face && (d.face.stage === "answer1" || d.face.stage === "answer2") && d.face.answering) pids = [d.face.answering];
   else if (d.phase === "round" && d.control) pids = membersOf(d, d.control);
   else if (d.phase === "steal" && d.stealSide) { const c = stealCaptain(d); pids = c ? [c] : []; }
@@ -631,7 +639,9 @@ function ErrorScreen({ title, children }) {
 /* Landing                                                             */
 /* ------------------------------------------------------------------ */
 
-function Landing({ db, onHost, onResume, onJoin, onPrep, onRemote }) {
+function Landing({ db, onHost, onResume, onJoin, onPrep, onRemote, onTablet }) {
+  const [tcode, setTcode] = useState("");
+  const [terr, setTerr] = useState("");
   const [rcode, setRcode] = useState("");
   const [rpin, setRpin] = useState("");
   const [rerr, setRerr] = useState("");
@@ -694,6 +704,20 @@ function Landing({ db, onHost, onResume, onJoin, onPrep, onRemote }) {
             {resumeCode && <Btn kind="ghost" onClick={() => onResume(resumeCode)}>Resume game {resumeCode}</Btn>}
           </div>
         </div>
+          <form id="buzzer" className="panel remote-panel buzzer-panel" onSubmit={(e) => {
+            e.preventDefault();
+            const c = tcode.trim().toUpperCase();
+            if (!/^[A-Z]{4}$/.test(c)) { setTerr("Type the 4-letter room code from the TV."); return; }
+            onTablet(c);
+          }}>
+            <h2 className="display text-3xl text-[var(--gold)]">Team buzzer</h2>
+            <p className="muted">No phones? Use one tablet per team as a big buzzer. Open this on the tablet, type the room code, and pick the team.</p>
+            <div className="flex flex-wrap gap-2">
+              <input id="tablet-code" className="input remote-in" value={tcode} onChange={(e) => setTcode(e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4))} placeholder="Code" autoComplete="off" aria-label="Room code" />
+              <button type="submit" className="btn btn-gold">Use as a team buzzer</button>
+            </div>
+            {terr && <p className="err">{terr}</p>}
+          </form>
           <form id="remote" className="panel remote-panel" onSubmit={(e) => {
             e.preventDefault();
             const c = rcode.trim().toUpperCase();
@@ -791,8 +815,9 @@ function Host({ db, room, code, initial, onExit }) {
       if (k) { if ((rec.v || 0) > k) back.push(rec.pid); else return; }
       const name = clean(rec.name, 20) || "Someone";
       const team = rec.team === "A" || rec.team === "B" ? rec.team : null;
+      const tablet = !!rec.tablet;
       const have = cur.roster[rec.pid];
-      if (!have || have.name !== name || (have.team || null) !== team) updates[rec.pid] = { name, team, at: have?.at || Date.now() };
+      if (!have || have.name !== name || (have.team || null) !== team || !!have.tablet !== tablet) updates[rec.pid] = { name, team, tablet, at: have?.at || Date.now() };
     });
     if (!Object.keys(updates).length && !leaving.length && !back.length) return;
     commit((d) => {
@@ -1180,6 +1205,8 @@ function Host({ db, room, code, initial, onExit }) {
       d.settings.rounds = setup.rounds;
       d.settings.mode = setup.mode;
       d.settings.pack = setup.pack;
+      d.settings.playMode = setup.playMode;
+      if (setup.playMode === "tablets") d.settings.mode = "teams";
       d.setupApplied = true;
     }, { noUndo: true });
   }, [libLoaded, setup]);
@@ -1310,13 +1337,15 @@ function Host({ db, room, code, initial, onExit }) {
         {syncBanner}
         <main className="lobby">
           <section className="lobby-code">
-            <p className="eyebrow">{WEB ? "Grab your phone and go to" : "Grab your phone and open this same claude.ai link"}</p>
+            <p className="eyebrow">{tabletMode(s) ? "Set up the two buzzer tablets. On each one go to" : WEB ? "Grab your phone and go to" : "Grab your phone and open this same claude.ai link"}</p>
             {WEB && <p className="join-url">{SITE}</p>}
             <div className="big-code" aria-label={`Room code ${code.split("").join(" ")}`}>
               {code.split("").map((ch, i) => <span key={i} style={{ animationDelay: `${i * 0.12}s` }}>{ch}</span>)}
             </div>
-            <p className="lobby-steps">Tap <b>Join</b>, type the code and your name.</p>
-            <p className="muted mt-4">{ids.length} {ids.length === 1 ? "player" : "players"} joined</p>
+            {tabletMode(s)
+              ? <p className="lobby-steps">Tap <b>Team buzzer</b>, type the code and pick the team.</p>
+              : <p className="lobby-steps">Tap <b>Join</b>, type the code and your name.</p>}
+            {!tabletMode(s) && <p className="muted mt-4">{ids.length} {ids.length === 1 ? "player" : "players"} joined</p>}
           </section>
           <section className="lobby-side">
             <div className="settings">
@@ -1329,6 +1358,13 @@ function Host({ db, room, code, initial, onExit }) {
                 </div>
               </div>
               <div className="setting">
+                <span className="setting-label">Buzzers</span>
+                <div className="seg">
+                  <button type="button" className={!tabletMode(s) ? "on" : ""} onClick={() => commit((d) => { d.settings.playMode = "phones"; }, { noUndo: true })}>Everyone's phones</button>
+                  <button type="button" className={tabletMode(s) ? "on" : ""} onClick={() => commit((d) => { d.settings.playMode = "tablets"; d.settings.mode = "teams"; }, { noUndo: true })}>Two buzzer tablets</button>
+                </div>
+              </div>
+              <div className="setting">
                 <span className="setting-label">Ready-made questions</span>
                 <div className="seg">
                   {[["family", PACKS.family], ["hanukkah", PACKS.hanukkah], ["all", "Both"]].map(([k, label]) => (
@@ -1336,14 +1372,14 @@ function Host({ db, room, code, initial, onExit }) {
                   ))}
                 </div>
               </div>
-              <div className="setting">
+              {!tabletMode(s) && <div className="setting">
                 <span className="setting-label">Play as</span>
                 <div className="seg">
                   <button type="button" className={isTeams ? "on" : ""} onClick={() => commit((d) => { d.settings.mode = "teams"; }, { noUndo: true })}>Two teams</button>
                   <button type="button" className={!isTeams ? "on" : ""} onClick={() => commit((d) => { d.settings.mode = "solo"; }, { noUndo: true })}>Everyone for themselves</button>
                 </div>
-              </div>
-              {isTeams && (
+              </div>}
+              {isTeams && !tabletMode(s) && (
                 <div className="setting">
                   <span className="setting-label">Teams</span>
                   <div className="seg">
@@ -1370,11 +1406,19 @@ function Host({ db, room, code, initial, onExit }) {
                           d.teamNames = { ...(d.teamNames || {}), [t]: pool[Math.floor(Math.random() * pool.length)] };
                         }, { noUndo: true })}>🎲</button>
                     </div>
-                    <ul>{byTeam(t).map((p) => <PlayerChip key={p} pid={p} />)}</ul>
-                    {!byTeam(t).length && <p className="muted text-sm">Nobody yet</p>}
+                    {tabletMode(s) ? (() => {
+                      const tabs = byTeam(t).filter((p) => isTablet(s, p));
+                      return tabs.length ? (
+                        <p className="tablet-ok">✓ Buzzer tablet connected {tabs.length > 1 && `(${tabs.length})`}
+                          <button type="button" className="player-x" aria-label="Disconnect this tablet" onClick={() => tabs.forEach(kick)}>×</button></p>
+                      ) : <p className="muted">Waiting for this team's tablet…</p>;
+                    })() : <>
+                      <ul>{byTeam(t).filter((p) => !isTablet(s, p)).map((p) => <PlayerChip key={p} pid={p} />)}</ul>
+                      {!byTeam(t).filter((p) => !isTablet(s, p)).length && <p className="muted text-sm">Nobody yet</p>}
+                    </>}
                   </div>
                 ))}
-                {unplaced.length > 0 && (
+                {unplaced.length > 0 && !tabletMode(s) && (
                   <div className="team-col unplaced">
                     <h3 className="display">{s.settings.teamPick === "host" ? "Tap a name to place" : "Still choosing"}</h3>
                     <ul>
@@ -1403,8 +1447,15 @@ function Host({ db, room, code, initial, onExit }) {
               </div>
             )}
             <div className="flex flex-wrap gap-3 items-center mt-auto pt-4">
-              <Btn big onClick={startGame} disabled={ids.length < 2}>Start the game</Btn>
-              {ids.length < 2 && <span className="muted">Waiting for at least 2 players</span>}
+              {(() => {
+                const ready = tabletMode(s)
+                  ? ["A", "B"].every((t) => ids.some((p) => isTablet(s, p) && teamOf(s, p) === t))
+                  : ids.filter((p) => !isTablet(s, p)).length >= 2;
+                return <>
+                  <Btn big onClick={startGame} disabled={!ready}>Start the game</Btn>
+                  {!ready && <span className="muted">{tabletMode(s) ? "Waiting for both buzzer tablets" : "Waiting for at least 2 players"}</span>}
+                </>;
+              })()}
               <button type="button" className="chip ml-auto" onClick={onExit}>Leave</button>
             </div>
           </section>
@@ -1419,7 +1470,7 @@ function Host({ db, room, code, initial, onExit }) {
     <div className={"score-box " + (isTeams ? TEAMS[side].cls : "") + (s.control === side && (s.phase === "round" || s.phase === "steal") ? " in-control" : "") + (s.stealSide === side && s.phase === "steal" ? " stealing" : "")}>
       <div className="score-name">{sideName(s, side)}</div>
       <div className="score-num">{s.scores[side] || 0}</div>
-      {isTeams && <div className="score-members">{ids.filter((p) => teamOf(s, p) === side).map((p) => nameOf(s, p)).join(" · ")}</div>}
+      {isTeams && <div className="score-members">{ids.filter((p) => teamOf(s, p) === side && !isTablet(s, p)).map((p) => nameOf(s, p)).join(" · ")}</div>}
     </div>
   );
 
@@ -1545,7 +1596,7 @@ function Host({ db, room, code, initial, onExit }) {
         <div className="flex gap-3 flex-wrap items-center">
           <span className="note"><b className="gold">{nameOf(s, f.answering)}</b>, say your answer!{(() => {
             const r = players[f.answering];
-            return r?.answer?.id === s.turn?.id && clean(r?.answer?.text) ? <> Typed: <b className="gold">“{clean(r.answer.text, 40)}”</b></> : null;
+            return s.turn && r?.answer && r.answer.id === s.turn.id && clean(r.answer.text) ? <> Typed: <b className="gold">“{clean(r.answer.text, 40)}”</b></> : null;
           })()}</span>
           <Btn big onClick={() => judge(true)}>Correct (+{s.settings.openPts || 10})</Btn>
           <Btn kind="red" big onClick={() => judge(false)}>Wrong</Btn>
@@ -1554,7 +1605,7 @@ function Host({ db, room, code, initial, onExit }) {
     } else {
       controls = (
         <div className="flex gap-3 flex-wrap items-center">
-          <span className="note"><b className="gold">{nameOf(s, f.answering)}</b>, say it and type it on your phone. Or tap the matching card.</span>
+          <span className="note"><b className="gold">{nameOf(s, f.answering)}</b>, {tabletMode(s) ? "say your answer! Tap the matching card." : "say it and type it on your phone. Or tap the matching card."}</span>
           <Btn kind="red" big onClick={() => faceAnswer(-1)}>Not on the board</Btn>
         </div>
       );
@@ -1568,7 +1619,7 @@ function Host({ db, room, code, initial, onExit }) {
     );
     controls = (
       <div className="flex gap-3 flex-wrap items-center">
-        <span className="note">Phones type the answers. You can also tap a card.</span>
+        <span className="note">{tabletMode(s) ? "Say the answers out loud. Tap the card when it's right." : "Phones type the answers. You can also tap a card."}</span>
         <Btn kind="red" big onClick={roundStrike}>Strike</Btn>
         {s.strikes === 0 && s.board.filter((c) => c.r).length <= 1 && <Btn kind="ghost" onClick={passControl}>Pass to {sideName(s, otherSide(s, s.control))}</Btn>}
       </div>
@@ -1763,7 +1814,7 @@ function SharedGame({ db, setId, onDone, onCancel, account }) {
   );
 }
 
-const defaultSetup = () => ({ title: "", teamA: TEAMS.A.name, teamB: TEAMS.B.name, rounds: 6, mode: "teams", pack: "family" });
+const defaultSetup = () => ({ title: "", teamA: TEAMS.A.name, teamB: TEAMS.B.name, rounds: 6, mode: "teams", pack: "family", playMode: "phones" });
 function cleanSetup(g) {
   const d = defaultSetup();
   if (!g || typeof g !== "object") return d;
@@ -1773,6 +1824,7 @@ function cleanSetup(g) {
     teamB: clean(g.teamB, 24) || d.teamB,
     rounds: Math.max(1, Math.min(30, Math.round(Number(g.rounds) || d.rounds))),
     pack: ["family", "hanukkah", "all"].includes(g.pack) ? g.pack : "family",
+    playMode: g.playMode === "tablets" ? "tablets" : "phones",
     mode: g.mode === "solo" ? "solo" : "teams",
   };
 }
@@ -2315,6 +2367,13 @@ function Prep({ db, onBack, onHost, account, initialSetId }) {
                 <button type="button" onClick={() => saveSetup({ rounds: Math.min(30, setup.rounds + 1) })} aria-label="More rounds">+</button>
               </div>
               {library.length > 0 && setup.rounds !== library.length && <button type="button" className="chip" onClick={() => saveSetup({ rounds: Math.min(30, library.length) })}>Match my {library.length} questions</button>}
+            </div>
+            <div className="setting">
+              <span className="setting-label">Buzzers</span>
+              <div className="seg">
+                <button type="button" className={setup.playMode !== "tablets" ? "on" : ""} onClick={() => saveSetup({ playMode: "phones" })}>Everyone's phones</button>
+                <button type="button" className={setup.playMode === "tablets" ? "on" : ""} onClick={() => saveSetup({ playMode: "tablets", mode: "teams" })}>Two buzzer tablets</button>
+              </div>
             </div>
             <div className="setting">
               <span className="setting-label">Ready-made questions</span>
@@ -2891,6 +2950,177 @@ function AnswerBox({ s, rec, send, label }) {
   );
 }
 
+/* ------------------------------------------------------------------ */
+/* Team buzzer tablet: one per team, one giant button                  */
+/* ------------------------------------------------------------------ */
+
+function tabletPid() {
+  let p = local.get("lf-tablet-pid");
+  if (!p || !/^p[a-z0-9]{4,12}$/.test(p)) {
+    let r = "";
+    while (r.length < 10) r += rid();
+    p = "pt" + r.slice(0, 10);
+    local.set("lf-tablet-pid", p);
+  }
+  return p;
+}
+
+function Tablet({ db, code, initialTeam, onLeave }) {
+  const pid = useMemo(tabletPid, []);
+  const [team, setTeam] = useState(initialTeam === "A" || initialTeam === "B" ? initialTeam : null);
+  const recRef = useRef({ pid, code, name: "Buzzer", team, tablet: true, v: 0 });
+  const docRef = useMemo(() => db.doc(`rooms/${code}/players/${pid}`), [db, code, pid]);
+  const write = useWriter(docRef, () => {});
+  const [fast, setFast] = useState(false);
+  const { state: s, status, hostNow } = useRoomState(db, code, fast);
+  const [early, setEarly] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const send = useCallback((patch) => {
+    const next = { ...recRef.current, ...patch, v: Math.max((recRef.current.v || 0) + 1, Date.now()), ts: Date.now() };
+    recRef.current = next;
+    write(next);
+  }, [write]);
+  useEffect(() => { if (team) send({ team, left: false }); }, [team]);
+  const pickTeam = (t) => {
+    Sound.ensure();
+    setTeam(t);
+    local.set("lf-tablet", JSON.stringify({ code, team: t }));
+  };
+  // Keep the tablet's screen on while it's a buzzer.
+  const wake = useRef(null);
+  const keepAwake = async () => {
+    try { if (!wake.current && navigator.wakeLock) wake.current = await navigator.wakeLock.request("screen"); } catch (e) {}
+  };
+  useEffect(() => {
+    const onVis = () => { if (document.visibilityState === "visible") { wake.current = null; keepAwake(); } };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, []);
+
+  const f = s?.face;
+  const mine = !!(s && s.phase === "faceoff" && f && (f.p1 === pid || f.p2 === pid));
+  useEffect(() => { setFast(mine && (f.stage === "ready" || f.stage === "open")); }, [mine, f?.stage]);
+  const played = useRef(new Set());
+  useEffect(() => {
+    if (!s?.buzz?.winner || played.current.has(s.buzz.id)) return;
+    played.current.add(s.buzz.id);
+    if (s.buzz.winner === pid) { Sound.ding(); try { navigator.vibrate && navigator.vibrate([80, 40, 80]); } catch (e) {} }
+  }, [s?.buzz?.winner, s?.buzz?.id]);
+
+  const leave = () => { send({ left: true }); local.del("lf-tablet"); setTimeout(onLeave, 250); };
+  const shell = (body, cls = "") => (
+    <div className={"screen tablet " + cls} onPointerDown={keepAwake}>
+      {body}
+      <div className="tablet-foot">
+        <span>Game {code}{team && s ? ` · ${teamName(s, team)}` : ""}</span>
+        {leaving
+          ? <><button type="button" className="chip chip-warn" onClick={leave}>Stop being a buzzer?</button><button type="button" className="chip" onClick={() => setLeaving(false)}>Keep it</button></>
+          : <button type="button" className="chip" onClick={() => setLeaving(true)}>Settings</button>}
+        {leaving && team && <button type="button" className="chip" onClick={() => { setTeam(null); setLeaving(false); }}>Switch team</button>}
+      </div>
+    </div>
+  );
+
+  if (!s) {
+    return shell(
+      <div className="tablet-center">
+        {status === "missing"
+          ? <><h1 className="display tablet-big">No game called {code}</h1><p className="tablet-sub">Check the code on the TV.</p><Btn big onClick={onLeave}>Back</Btn></>
+          : <p className="pulse tablet-sub">{status === "slow" ? "Still connecting… check the Wi-Fi." : "Connecting to the game…"}</p>}
+      </div>
+    );
+  }
+  if (!team) {
+    return shell(
+      <div className="tablet-center">
+        <h1 className="display tablet-big">Which team is this buzzer for?</h1>
+        <div className="tablet-teams">
+          {["A", "B"].map((t) => (
+            <button key={t} type="button" className={"team-pick " + TEAMS[t].cls} onClick={() => pickTeam(t)}>{teamName(s, t)}</button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  const kicked = s.kicked?.[pid];
+  if (kicked) {
+    return shell(
+      <div className="tablet-center">
+        <h1 className="display tablet-big">This buzzer was removed</h1>
+        <Btn big onClick={() => send({ left: false })}>Connect it again</Btn>
+      </div>
+    );
+  }
+
+  if (mine) {
+    const open = f.stage === "open" && s.buzz?.open;
+    const pressed = recRef.current.buzz?.id === s.buzz?.id;
+    const winner = s.buzz?.winner;
+    if (winner) {
+      const me = winner === pid;
+      return shell(
+        <div className={"tablet-center tablet-outcome " + (me ? "won" : "lost")}>
+          <h1 className="display tablet-huge">{me ? "FIRST!" : "Too slow!"}</h1>
+          <p className="tablet-sub">{me ? "Say your answer out loud!" : `${sideName(s, sideOf(s, winner))} buzzed first.`}</p>
+          {f.stage === "answer2" && f.answering === pid && <p className="tablet-sub gold">Your turn to answer now!</p>}
+        </div>, me ? "lit" : ""
+      );
+    }
+    return shell(
+      <div className="tablet-center">
+        <p className="tablet-team display">{teamName(s, team)}</p>
+        <button
+          type="button"
+          className={"buzz-btn tablet-buzz" + (open && !pressed ? " live" : "") + (pressed ? " pressed" : "") + (early ? " nope" : "")}
+          onPointerDown={(e) => {
+            e.preventDefault();
+            Sound.ensure();
+            keepAwake();
+            if (open && !pressed) {
+              send({ buzz: { id: s.buzz.id, at: hostNow() } });
+              Sound.buzz();
+              try { navigator.vibrate && navigator.vibrate(60); } catch (err) {}
+            } else if (!open) {
+              setEarly(true);
+              setTimeout(() => setEarly(false), 500);
+            }
+          }}
+          aria-label="Buzz"
+        >
+          {pressed ? "BUZZED!" : open ? "BUZZ" : "WAIT"}
+        </button>
+        <p className="tablet-sub">{pressed ? "Checking who was first…" : open ? "Press it!" : early ? "Not yet! Wait for it…" : "Get ready… the buzzer lights up any second!"}</p>
+      </div>
+    );
+  }
+
+  // Between face-offs: show the team, the score and what's happening.
+  const st = standings(s);
+  const myScore = s.scores?.[team] || 0;
+  let line = "Get ready for the face-off!";
+  if (s.phase === "lobby") line = "Connected! Waiting for the host to start.";
+  else if (s.phase === "round") line = s.control === team ? "Your team is answering!" : `${teamName(s, s.control)} is answering`;
+  else if (s.phase === "steal") line = s.stealSide === team ? "Your team can steal! Huddle up!" : `${teamName(s, s.stealSide)} is trying to steal`;
+  else if (s.phase === "roundEnd" && s.last) line = s.last.side === team ? `Your team won ${s.last.pts} points!` : s.last.side ? `${sideName(s, s.last.side)} won ${s.last.pts} points` : "Nobody got that one!";
+  else if (s.phase === "survey") line = "The family survey is running";
+  else if (s.phase === "final") {
+    const top = st[0]?.score ?? 0;
+    line = st.some((x) => x.side === team && x.score === top) ? "Your team won! Congratulations!" : `${st.filter((x) => x.score === top).map((x) => x.name).join(" & ")} won!`;
+  }
+  return shell(
+    <div className={"tablet-center " + TEAMS[team].cls}>
+      {s.phase === "final" && st[0]?.side === team && <Confetti />}
+      <p className="tablet-team display">{teamName(s, team)}</p>
+      <p className="tablet-score display">{myScore}</p>
+      <p className="tablet-sub">{line}</p>
+      {(s.phase === "round" || s.phase === "steal") && (
+        <div className="phone-strikes">{[0, 1, 2].map((i) => <span key={i} className={"pstrike" + (i < s.strikes ? " on" : "")}><XMark off={i >= s.strikes} /></span>)}</div>
+      )}
+      <div className="mini-scores">{st.map((x) => <span key={x.side} className={x.side === team ? "me" : ""}>{x.name} <b>{x.score}</b></span>)}</div>
+    </div>
+  );
+}
+
 function Remote({ db, code, pin, onLeave }) {
   const pid = useMemo(myPid, []);
   const recRef = useRef({ pid, code, name: "Host remote", remote: true, pin, v: 0, cmd: null });
@@ -2949,7 +3179,7 @@ function Remote({ db, code, pin, onLeave }) {
   const hiddenLeft = s.phase === "roundEnd" ? s.board.filter((c) => !c.r).length : 0;
   const st = standings(s);
   const typedRec = answering ? players[f.answering] : null;
-  const typedNow = typedRec && typedRec.answer?.id === s.turn?.id ? clean(typedRec.answer.text, 40) : "";
+  const typedNow = typedRec && s.turn && typedRec.answer && typedRec.answer.id === s.turn.id ? clean(typedRec.answer.text, 40) : "";
 
   let main = null;
   if (s.phase === "lobby") {
@@ -3200,6 +3430,8 @@ function AppMain() {
     const m = (location.hash || "").match(/^#game-(s[a-z0-9]{8,16})$/);
     if (m) return { kind: "shared", setId: m[1] };
     try {
+      const tb = JSON.parse(local.get("lf-tablet") || "null");
+      if (tb && /^[A-Z]{4}$/.test(tb.code)) return { kind: "tablet", code: tb.code, team: tb.team };
       const p = JSON.parse(local.get("lf-player") || "null");
       if (p && /^[A-Z]{4}$/.test(p.code) && p.name) return { kind: "phone", code: p.code, name: p.name };
       const r = JSON.parse(local.get("lf-remote") || "null");
@@ -3254,6 +3486,7 @@ function AppMain() {
   if (busy) return <div className="screen center"><p className="pulse text-2xl">{busy}</p></div>;
   if (mode.kind === "host") return <Host db={db} room={room} code={mode.code} initial={mode.initial} onExit={() => { local.del("lf-host-code"); setMode({ kind: "landing" }); }} />;
   if (mode.kind === "phone") return <Phone db={db} room={room} code={mode.code} name={mode.name} onLeave={() => setMode({ kind: "landing" })} />;
+  if (mode.kind === "tablet") return <Tablet db={db} code={mode.code} initialTeam={mode.team} onLeave={() => { local.del("lf-tablet"); setMode({ kind: "landing" }); }} />;
   if (mode.kind === "remote") return <Remote db={db} code={mode.code} pin={mode.pin} onLeave={() => { local.del("lf-remote"); setMode({ kind: "landing" }); }} />;
   if (mode.kind === "shared") {
     const clearHash = () => { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { location.hash = ""; } };
@@ -3263,7 +3496,7 @@ function AppMain() {
   const hostSet = (id) => { if (id) local.set("lf-set", id); host(null); };
   if (mode.kind === "games") return <MyGames db={db} account={account} onBack={() => setMode({ kind: "landing" })} onEdit={openPrep} onHost={hostSet} />;
   if (mode.kind === "prep") return <Prep key={mode.setId || "device"} db={db} account={account} initialSetId={mode.setId} onBack={() => setMode({ kind: account.acct ? "games" : "landing" })} onHost={() => host(null)} />;
-  return <Landing db={db} onHost={() => host(null)} onResume={(c) => host(c)} onPrep={() => setMode({ kind: "games" })} onRemote={(code, pin) => { local.set("lf-remote", JSON.stringify({ code, pin })); setMode({ kind: "remote", code, pin }); }} onJoin={(code, name) => setMode({ kind: "phone", code, name })} />;
+  return <Landing db={db} onHost={() => host(null)} onResume={(c) => host(c)} onPrep={() => setMode({ kind: "games" })} onTablet={(code) => { local.set("lf-tablet", JSON.stringify({ code })); setMode({ kind: "tablet", code }); }} onRemote={(code, pin) => { local.set("lf-remote", JSON.stringify({ code, pin })); setMode({ kind: "remote", code, pin }); }} onJoin={(code, name) => setMode({ kind: "phone", code, name })} />;
 }
 
 ReactDOM.createRoot(document.getElementById("root")).render(<App />);

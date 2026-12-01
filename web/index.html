@@ -280,6 +280,22 @@ a.chip { text-decoration: none; display: inline-block; }
 .code-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; }
 .pin-in { font-size: 1.6rem; letter-spacing: .5em; max-width: 9em; text-align: center; }
 .update-banner { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 90; background: var(--gold); color: var(--ink); border: 0; border-radius: 999px; padding: 12px 20px; font: 600 1rem var(--body); box-shadow: 0 10px 30px rgba(0,0,0,.5); cursor: pointer; max-width: calc(100% - 32px); }
+.tablet { min-height: 100dvh; justify-content: space-between; text-align: center; }
+.tablet.lit { background: radial-gradient(circle at 50% 40%, #fff3b8, var(--gold) 55%, var(--gold-deep)); color: var(--ink); }
+.tablet-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(12px, 3vh, 28px); padding-block: 16px; }
+.tablet-big { font-size: clamp(2.2rem, 6vw, 4rem); text-wrap: balance; }
+.tablet-huge { font-size: clamp(4rem, 16vw, 11rem); }
+.tablet-sub { font-size: clamp(1.2rem, 3vw, 2rem); font-weight: 700; text-wrap: balance; }
+.tablet-team { font-size: clamp(2rem, 6vw, 4.2rem); color: var(--team, var(--gold)); }
+.tablet-score { font-size: clamp(5rem, 18vw, 12rem); line-height: 1; color: var(--gold); }
+.tablet-teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; width: min(900px, 100%); }
+.tablet-teams .team-pick { font-size: clamp(1.8rem, 4vw, 3rem); padding: 32px 20px; }
+.tablet-buzz { width: min(82vw, 62vh, 620px); font-size: clamp(4rem, 14vw, 9rem); }
+.tablet-outcome.lost .tablet-huge { color: var(--muted); }
+.tablet-foot { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; color: var(--muted); font-size: .9rem; padding-block: 8px; }
+.tablet.lit .tablet-foot { color: var(--ink); }
+.tablet-ok { color: #8ff0a4; font-weight: 700; font-size: 1.1rem; display: flex; align-items: center; gap: 6px; }
+.buzzer-panel { border-color: var(--sky); }
 .sent-note { font-weight: 700; font-size: 1.2rem; }
 .stage.open { justify-content: center; gap: clamp(16px, 3vh, 36px); }
 .stage.open .question { font-size: clamp(2.2rem, 4.6vw, 5rem); }
@@ -440,7 +456,7 @@ a.chip { text-decoration: none; display: inline-block; }
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
 <script>
-window.LF_BACKEND = {"url":"https://tcnhhjakjdyzozbwnbqy.supabase.co","key":"sb_publishable_8svqqYi_4Tl8dFRuDv7fqA_3sEmrqZb"}; window.LF_BUILD = "mx3r5jgm";
+window.LF_BACKEND = {"url":"https://tcnhhjakjdyzozbwnbqy.supabase.co","key":"sb_publishable_8svqqYi_4Tl8dFRuDv7fqA_3sEmrqZb"}; window.LF_BUILD = "mx4qvfo1";
 (() => {
   // src/questions.js
   var HANUKKAH = [
@@ -1084,9 +1100,19 @@ window.LF_BACKEND = {"url":"https://tcnhhjakjdyzozbwnbqy.supabase.co","key":"sb_
     var _a, _b, _c;
     return ((_a = s.assign) == null ? void 0 : _a[pid]) || ((_c = (_b = s.roster) == null ? void 0 : _b[pid]) == null ? void 0 : _c.team) || null;
   };
-  var nameOf = (s, pid) => {
+  var tabletMode = (s) => {
+    var _a;
+    return ((_a = s.settings) == null ? void 0 : _a.playMode) === "tablets";
+  };
+  var isTablet = (s, pid) => {
     var _a, _b;
-    return ((_b = (_a = s.roster) == null ? void 0 : _a[pid]) == null ? void 0 : _b.name) || "Someone";
+    return !!((_b = (_a = s.roster) == null ? void 0 : _a[pid]) == null ? void 0 : _b.tablet);
+  };
+  var nameOf = (s, pid) => {
+    var _a;
+    const r = (_a = s.roster) == null ? void 0 : _a[pid];
+    if (r == null ? void 0 : r.tablet) return teamName(s, r.team);
+    return (r == null ? void 0 : r.name) || "Someone";
   };
   var sideOf = (s, pid) => s.settings.mode === "teams" ? teamOf(s, pid) || "A" : pid;
   var teamName = (s, t) => {
@@ -1157,7 +1183,7 @@ window.LF_BACKEND = {"url":"https://tcnhhjakjdyzozbwnbqy.supabase.co","key":"sb_
     return shuffle(ids).sort((a, b) => (s.played[a] || 0) - (s.played[b] || 0));
   }
   function pickFaceoff(s) {
-    const ids = activeIds(s);
+    const ids = activeIds(s).filter((p) => tabletMode(s) ? isTablet(s, p) : !isTablet(s, p));
     if (s.settings.mode === "teams") {
       const a = leastPlayed(s, ids.filter((p) => teamOf(s, p) === "A"));
       const b = leastPlayed(s, ids.filter((p) => teamOf(s, p) === "B"));
@@ -1268,6 +1294,10 @@ window.LF_BACKEND = {"url":"https://tcnhhjakjdyzozbwnbqy.supabase.co","key":"sb_
   function syncTurn(d) {
     var _a, _b;
     let pids = [];
+    if (tabletMode(d)) {
+      d.turn = null;
+      return;
+    }
     if (d.phase === "faceoff" && d.face && (d.face.stage === "answer1" || d.face.stage === "answer2") && d.face.answering) pids = [d.face.answering];
     else if (d.phase === "round" && d.control) pids = membersOf(d, d.control);
     else if (d.phase === "steal" && d.stealSide) {
@@ -1640,7 +1670,9 @@ window.LF_BACKEND = {"url":"https://tcnhhjakjdyzozbwnbqy.supabase.co","key":"sb_
   function ErrorScreen({ title, children }) {
     return /* @__PURE__ */ React.createElement("div", { className: "screen center" }, /* @__PURE__ */ React.createElement("div", { className: "panel max-w-xl" }, /* @__PURE__ */ React.createElement("h1", { className: "display text-4xl mb-4 text-[var(--gold)]" }, title), /* @__PURE__ */ React.createElement("div", { className: "space-y-3 text-lg leading-relaxed" }, children)));
   }
-  function Landing({ db, onHost, onResume, onJoin, onPrep, onRemote }) {
+  function Landing({ db, onHost, onResume, onJoin, onPrep, onRemote, onTablet }) {
+    const [tcode, setTcode] = useState("");
+    const [terr, setTerr] = useState("");
     const [rcode, setRcode] = useState("");
     const [rpin, setRpin] = useState("");
     const [rerr, setRerr] = useState("");
@@ -1688,7 +1720,15 @@ window.LF_BACKEND = {"url":"https://tcnhhjakjdyzozbwnbqy.supabase.co","key":"sb_
         inputMode: "text",
         className: "input code-input"
       }
-    )), /* @__PURE__ */ React.createElement("label", { className: "field" }, /* @__PURE__ */ React.createElement("span", null, "Your name"), /* @__PURE__ */ React.createElement("input", { id: "join-name", value: name, onChange: (e) => setName(e.target.value.slice(0, 20)), placeholder: "Cousin Dana", autoComplete: "nickname", className: "input" })), err2 && /* @__PURE__ */ React.createElement("p", { className: "err", role: "alert" }, err2), /* @__PURE__ */ React.createElement("button", { type: "submit", className: "btn btn-gold btn-big w-full", onClick: () => Sound.ensure() }, "Join")), /* @__PURE__ */ React.createElement("div", { className: "panel host-panel" }, /* @__PURE__ */ React.createElement("h2", { className: "display text-3xl text-white" }, "Host on the big screen"), /* @__PURE__ */ React.createElement("p", { className: "muted" }, "Open this on the TV or laptop everyone can see. You'll get a room code for the phones. Prepare games ahead in ", /* @__PURE__ */ React.createElement("b", null, "My games"), "."), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-3" }, /* @__PURE__ */ React.createElement(Btn, { kind: "blue", big: true, onClick: onHost }, "Host a new game"), /* @__PURE__ */ React.createElement(Btn, { kind: "gold", onClick: onPrep }, "My games"), resumeCode && /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: () => onResume(resumeCode) }, "Resume game ", resumeCode))), /* @__PURE__ */ React.createElement("form", { id: "remote", className: "panel remote-panel", onSubmit: (e) => {
+    )), /* @__PURE__ */ React.createElement("label", { className: "field" }, /* @__PURE__ */ React.createElement("span", null, "Your name"), /* @__PURE__ */ React.createElement("input", { id: "join-name", value: name, onChange: (e) => setName(e.target.value.slice(0, 20)), placeholder: "Cousin Dana", autoComplete: "nickname", className: "input" })), err2 && /* @__PURE__ */ React.createElement("p", { className: "err", role: "alert" }, err2), /* @__PURE__ */ React.createElement("button", { type: "submit", className: "btn btn-gold btn-big w-full", onClick: () => Sound.ensure() }, "Join")), /* @__PURE__ */ React.createElement("div", { className: "panel host-panel" }, /* @__PURE__ */ React.createElement("h2", { className: "display text-3xl text-white" }, "Host on the big screen"), /* @__PURE__ */ React.createElement("p", { className: "muted" }, "Open this on the TV or laptop everyone can see. You'll get a room code for the phones. Prepare games ahead in ", /* @__PURE__ */ React.createElement("b", null, "My games"), "."), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-3" }, /* @__PURE__ */ React.createElement(Btn, { kind: "blue", big: true, onClick: onHost }, "Host a new game"), /* @__PURE__ */ React.createElement(Btn, { kind: "gold", onClick: onPrep }, "My games"), resumeCode && /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: () => onResume(resumeCode) }, "Resume game ", resumeCode))), /* @__PURE__ */ React.createElement("form", { id: "buzzer", className: "panel remote-panel buzzer-panel", onSubmit: (e) => {
+      e.preventDefault();
+      const c = tcode.trim().toUpperCase();
+      if (!/^[A-Z]{4}$/.test(c)) {
+        setTerr("Type the 4-letter room code from the TV.");
+        return;
+      }
+      onTablet(c);
+    } }, /* @__PURE__ */ React.createElement("h2", { className: "display text-3xl text-[var(--gold)]" }, "Team buzzer"), /* @__PURE__ */ React.createElement("p", { className: "muted" }, "No phones? Use one tablet per team as a big buzzer. Open this on the tablet, type the room code, and pick the team."), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-2" }, /* @__PURE__ */ React.createElement("input", { id: "tablet-code", className: "input remote-in", value: tcode, onChange: (e) => setTcode(e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4)), placeholder: "Code", autoComplete: "off", "aria-label": "Room code" }), /* @__PURE__ */ React.createElement("button", { type: "submit", className: "btn btn-gold" }, "Use as a team buzzer")), terr && /* @__PURE__ */ React.createElement("p", { className: "err" }, terr)), /* @__PURE__ */ React.createElement("form", { id: "remote", className: "panel remote-panel", onSubmit: (e) => {
       e.preventDefault();
       const c = rcode.trim().toUpperCase();
       if (!/^[A-Z]{4}$/.test(c) || !/^\d{4}$/.test(rpin.trim())) {
@@ -1777,8 +1817,9 @@ window.LF_BACKEND = {"url":"https://tcnhhjakjdyzozbwnbqy.supabase.co","key":"sb_
         }
         const name = clean(rec.name, 20) || "Someone";
         const team = rec.team === "A" || rec.team === "B" ? rec.team : null;
+        const tablet = !!rec.tablet;
         const have = cur.roster[rec.pid];
-        if (!have || have.name !== name || (have.team || null) !== team) updates[rec.pid] = { name, team, at: (have == null ? void 0 : have.at) || Date.now() };
+        if (!have || have.name !== name || (have.team || null) !== team || !!have.tablet !== tablet) updates[rec.pid] = { name, team, tablet, at: (have == null ? void 0 : have.at) || Date.now() };
       });
       if (!Object.keys(updates).length && !leaving.length && !back.length) return;
       commit((d) => {
@@ -2204,6 +2245,8 @@ window.LF_BACKEND = {"url":"https://tcnhhjakjdyzozbwnbqy.supabase.co","key":"sb_
         d.settings.rounds = setup.rounds;
         d.settings.mode = setup.mode;
         d.settings.pack = setup.pack;
+        d.settings.playMode = setup.playMode;
+        if (setup.playMode === "tablets") d.settings.mode = "teams";
         d.setupApplied = true;
       }, { noUndo: true });
     }, [libLoaded, setup]);
@@ -2354,17 +2397,22 @@ window.LF_BACKEND = {"url":"https://tcnhhjakjdyzozbwnbqy.supabase.co","key":"sb_
         },
         nameOf(s, pid)
       ), /* @__PURE__ */ React.createElement("button", { type: "button", className: "player-x", "aria-label": `Remove ${nameOf(s, pid)}`, onClick: () => kick(pid) }, "\xD7"));
-      return /* @__PURE__ */ React.createElement("div", { className: "screen host" }, header, syncBanner, /* @__PURE__ */ React.createElement("main", { className: "lobby" }, /* @__PURE__ */ React.createElement("section", { className: "lobby-code" }, /* @__PURE__ */ React.createElement("p", { className: "eyebrow" }, WEB ? "Grab your phone and go to" : "Grab your phone and open this same claude.ai link"), WEB && /* @__PURE__ */ React.createElement("p", { className: "join-url" }, SITE), /* @__PURE__ */ React.createElement("div", { className: "big-code", "aria-label": `Room code ${code.split("").join(" ")}` }, code.split("").map((ch, i) => /* @__PURE__ */ React.createElement("span", { key: i, style: { animationDelay: `${i * 0.12}s` } }, ch))), /* @__PURE__ */ React.createElement("p", { className: "lobby-steps" }, "Tap ", /* @__PURE__ */ React.createElement("b", null, "Join"), ", type the code and your name."), /* @__PURE__ */ React.createElement("p", { className: "muted mt-4" }, ids.length, " ", ids.length === 1 ? "player" : "players", " joined")), /* @__PURE__ */ React.createElement("section", { className: "lobby-side" }, /* @__PURE__ */ React.createElement("div", { className: "settings" }, /* @__PURE__ */ React.createElement("div", { className: "setting" }, /* @__PURE__ */ React.createElement("span", { className: "setting-label" }, "Rounds"), /* @__PURE__ */ React.createElement("div", { className: "stepper" }, /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => commit((d) => {
+      return /* @__PURE__ */ React.createElement("div", { className: "screen host" }, header, syncBanner, /* @__PURE__ */ React.createElement("main", { className: "lobby" }, /* @__PURE__ */ React.createElement("section", { className: "lobby-code" }, /* @__PURE__ */ React.createElement("p", { className: "eyebrow" }, tabletMode(s) ? "Set up the two buzzer tablets. On each one go to" : WEB ? "Grab your phone and go to" : "Grab your phone and open this same claude.ai link"), WEB && /* @__PURE__ */ React.createElement("p", { className: "join-url" }, SITE), /* @__PURE__ */ React.createElement("div", { className: "big-code", "aria-label": `Room code ${code.split("").join(" ")}` }, code.split("").map((ch, i) => /* @__PURE__ */ React.createElement("span", { key: i, style: { animationDelay: `${i * 0.12}s` } }, ch))), tabletMode(s) ? /* @__PURE__ */ React.createElement("p", { className: "lobby-steps" }, "Tap ", /* @__PURE__ */ React.createElement("b", null, "Team buzzer"), ", type the code and pick the team.") : /* @__PURE__ */ React.createElement("p", { className: "lobby-steps" }, "Tap ", /* @__PURE__ */ React.createElement("b", null, "Join"), ", type the code and your name."), !tabletMode(s) && /* @__PURE__ */ React.createElement("p", { className: "muted mt-4" }, ids.length, " ", ids.length === 1 ? "player" : "players", " joined")), /* @__PURE__ */ React.createElement("section", { className: "lobby-side" }, /* @__PURE__ */ React.createElement("div", { className: "settings" }, /* @__PURE__ */ React.createElement("div", { className: "setting" }, /* @__PURE__ */ React.createElement("span", { className: "setting-label" }, "Rounds"), /* @__PURE__ */ React.createElement("div", { className: "stepper" }, /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => commit((d) => {
         d.settings.rounds = Math.max(1, d.settings.rounds - 1);
       }, { noUndo: true }), "aria-label": "Fewer rounds" }, "\u2212"), /* @__PURE__ */ React.createElement("b", null, s.settings.rounds), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => commit((d) => {
         d.settings.rounds = Math.min(15, d.settings.rounds + 1);
-      }, { noUndo: true }), "aria-label": "More rounds" }, "+"))), /* @__PURE__ */ React.createElement("div", { className: "setting" }, /* @__PURE__ */ React.createElement("span", { className: "setting-label" }, "Ready-made questions"), /* @__PURE__ */ React.createElement("div", { className: "seg" }, [["family", PACKS.family], ["hanukkah", PACKS.hanukkah], ["all", "Both"]].map(([k, label]) => /* @__PURE__ */ React.createElement("button", { key: k, type: "button", className: packOf(s) === k ? "on" : "", onClick: () => commit((d) => {
+      }, { noUndo: true }), "aria-label": "More rounds" }, "+"))), /* @__PURE__ */ React.createElement("div", { className: "setting" }, /* @__PURE__ */ React.createElement("span", { className: "setting-label" }, "Buzzers"), /* @__PURE__ */ React.createElement("div", { className: "seg" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: !tabletMode(s) ? "on" : "", onClick: () => commit((d) => {
+        d.settings.playMode = "phones";
+      }, { noUndo: true }) }, "Everyone's phones"), /* @__PURE__ */ React.createElement("button", { type: "button", className: tabletMode(s) ? "on" : "", onClick: () => commit((d) => {
+        d.settings.playMode = "tablets";
+        d.settings.mode = "teams";
+      }, { noUndo: true }) }, "Two buzzer tablets"))), /* @__PURE__ */ React.createElement("div", { className: "setting" }, /* @__PURE__ */ React.createElement("span", { className: "setting-label" }, "Ready-made questions"), /* @__PURE__ */ React.createElement("div", { className: "seg" }, [["family", PACKS.family], ["hanukkah", PACKS.hanukkah], ["all", "Both"]].map(([k, label]) => /* @__PURE__ */ React.createElement("button", { key: k, type: "button", className: packOf(s) === k ? "on" : "", onClick: () => commit((d) => {
         d.settings.pack = k;
-      }, { noUndo: true }) }, label)))), /* @__PURE__ */ React.createElement("div", { className: "setting" }, /* @__PURE__ */ React.createElement("span", { className: "setting-label" }, "Play as"), /* @__PURE__ */ React.createElement("div", { className: "seg" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: isTeams ? "on" : "", onClick: () => commit((d) => {
+      }, { noUndo: true }) }, label)))), !tabletMode(s) && /* @__PURE__ */ React.createElement("div", { className: "setting" }, /* @__PURE__ */ React.createElement("span", { className: "setting-label" }, "Play as"), /* @__PURE__ */ React.createElement("div", { className: "seg" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: isTeams ? "on" : "", onClick: () => commit((d) => {
         d.settings.mode = "teams";
       }, { noUndo: true }) }, "Two teams"), /* @__PURE__ */ React.createElement("button", { type: "button", className: !isTeams ? "on" : "", onClick: () => commit((d) => {
         d.settings.mode = "solo";
-      }, { noUndo: true }) }, "Everyone for themselves"))), isTeams && /* @__PURE__ */ React.createElement("div", { className: "setting" }, /* @__PURE__ */ React.createElement("span", { className: "setting-label" }, "Teams"), /* @__PURE__ */ React.createElement("div", { className: "seg" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: s.settings.teamPick === "host" ? "on" : "", onClick: () => commit((d) => {
+      }, { noUndo: true }) }, "Everyone for themselves"))), isTeams && !tabletMode(s) && /* @__PURE__ */ React.createElement("div", { className: "setting" }, /* @__PURE__ */ React.createElement("span", { className: "setting-label" }, "Teams"), /* @__PURE__ */ React.createElement("div", { className: "seg" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: s.settings.teamPick === "host" ? "on" : "", onClick: () => commit((d) => {
         d.settings.teamPick = "host";
       }, { noUndo: true }) }, "I'll assign"), /* @__PURE__ */ React.createElement("button", { type: "button", className: s.settings.teamPick === "phones" ? "on" : "", onClick: () => commit((d) => {
         d.settings.teamPick = "phones";
@@ -2406,17 +2454,23 @@ window.LF_BACKEND = {"url":"https://tcnhhjakjdyzozbwnbqy.supabase.co","key":"sb_
             }, { noUndo: true })
           },
           "\u{1F3B2}"
-        )), /* @__PURE__ */ React.createElement("ul", null, byTeam(t).map((p) => /* @__PURE__ */ React.createElement(PlayerChip, { key: p, pid: p }))), !byTeam(t).length && /* @__PURE__ */ React.createElement("p", { className: "muted text-sm" }, "Nobody yet"));
-      }), unplaced.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "team-col unplaced" }, /* @__PURE__ */ React.createElement("h3", { className: "display" }, s.settings.teamPick === "host" ? "Tap a name to place" : "Still choosing"), /* @__PURE__ */ React.createElement("ul", null, unplaced.map((p) => /* @__PURE__ */ React.createElement("li", { key: p, className: "player-chip" }, /* @__PURE__ */ React.createElement("span", { className: "player-name" }, nameOf(s, p)), s.settings.teamPick === "host" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { type: "button", className: "mini a", onClick: () => commit((d) => {
+        )), tabletMode(s) ? (() => {
+          const tabs = byTeam(t).filter((p) => isTablet(s, p));
+          return tabs.length ? /* @__PURE__ */ React.createElement("p", { className: "tablet-ok" }, "\u2713 Buzzer tablet connected ", tabs.length > 1 && `(${tabs.length})`, /* @__PURE__ */ React.createElement("button", { type: "button", className: "player-x", "aria-label": "Disconnect this tablet", onClick: () => tabs.forEach(kick) }, "\xD7")) : /* @__PURE__ */ React.createElement("p", { className: "muted" }, "Waiting for this team's tablet\u2026");
+        })() : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("ul", null, byTeam(t).filter((p) => !isTablet(s, p)).map((p) => /* @__PURE__ */ React.createElement(PlayerChip, { key: p, pid: p }))), !byTeam(t).filter((p) => !isTablet(s, p)).length && /* @__PURE__ */ React.createElement("p", { className: "muted text-sm" }, "Nobody yet")));
+      }), unplaced.length > 0 && !tabletMode(s) && /* @__PURE__ */ React.createElement("div", { className: "team-col unplaced" }, /* @__PURE__ */ React.createElement("h3", { className: "display" }, s.settings.teamPick === "host" ? "Tap a name to place" : "Still choosing"), /* @__PURE__ */ React.createElement("ul", null, unplaced.map((p) => /* @__PURE__ */ React.createElement("li", { key: p, className: "player-chip" }, /* @__PURE__ */ React.createElement("span", { className: "player-name" }, nameOf(s, p)), s.settings.teamPick === "host" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { type: "button", className: "mini a", onClick: () => commit((d) => {
         d.assign[p] = "A";
       }, { noUndo: true }) }, teamName(s, "A")), /* @__PURE__ */ React.createElement("button", { type: "button", className: "mini b", onClick: () => commit((d) => {
         d.assign[p] = "B";
       }, { noUndo: true }) }, teamName(s, "B")))))), s.settings.teamPick === "host" && /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip mt-2", onClick: () => commit((d) => balanceTeams(d), { noUndo: true }) }, "Split them evenly"))) : /* @__PURE__ */ React.createElement("ul", { className: "solo-list" }, ids.map((p) => /* @__PURE__ */ React.createElement(PlayerChip, { key: p, pid: p }))), library.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "prepared" }, /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("b", null, library.length), " prepared ", library.length === 1 ? "question" : "questions", " ready"), s.settings.rounds !== library.length && /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip", onClick: () => commit((d) => {
         d.settings.rounds = Math.min(30, library.length);
-      }, { noUndo: true }) }, "Play ", library.length, " ", library.length === 1 ? "round" : "rounds"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip", onClick: () => setToolsOpen(true) }, "Edit")), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-3 items-center mt-auto pt-4" }, /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: startGame, disabled: ids.length < 2 }, "Start the game"), ids.length < 2 && /* @__PURE__ */ React.createElement("span", { className: "muted" }, "Waiting for at least 2 players"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip ml-auto", onClick: onExit }, "Leave")))));
+      }, { noUndo: true }) }, "Play ", library.length, " ", library.length === 1 ? "round" : "rounds"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip", onClick: () => setToolsOpen(true) }, "Edit")), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-3 items-center mt-auto pt-4" }, (() => {
+        const ready = tabletMode(s) ? ["A", "B"].every((t) => ids.some((p) => isTablet(s, p) && teamOf(s, p) === t)) : ids.filter((p) => !isTablet(s, p)).length >= 2;
+        return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: startGame, disabled: !ready }, "Start the game"), !ready && /* @__PURE__ */ React.createElement("span", { className: "muted" }, tabletMode(s) ? "Waiting for both buzzer tablets" : "Waiting for at least 2 players"));
+      })(), /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip ml-auto", onClick: onExit }, "Leave")))));
     }
     const st = standings(s);
-    const ScoreBox = ({ side }) => /* @__PURE__ */ React.createElement("div", { className: "score-box " + (isTeams ? TEAMS[side].cls : "") + (s.control === side && (s.phase === "round" || s.phase === "steal") ? " in-control" : "") + (s.stealSide === side && s.phase === "steal" ? " stealing" : "") }, /* @__PURE__ */ React.createElement("div", { className: "score-name" }, sideName(s, side)), /* @__PURE__ */ React.createElement("div", { className: "score-num" }, s.scores[side] || 0), isTeams && /* @__PURE__ */ React.createElement("div", { className: "score-members" }, ids.filter((p) => teamOf(s, p) === side).map((p) => nameOf(s, p)).join(" \xB7 ")));
+    const ScoreBox = ({ side }) => /* @__PURE__ */ React.createElement("div", { className: "score-box " + (isTeams ? TEAMS[side].cls : "") + (s.control === side && (s.phase === "round" || s.phase === "steal") ? " in-control" : "") + (s.stealSide === side && s.phase === "steal" ? " stealing" : "") }, /* @__PURE__ */ React.createElement("div", { className: "score-name" }, sideName(s, side)), /* @__PURE__ */ React.createElement("div", { className: "score-num" }, s.scores[side] || 0), isTeams && /* @__PURE__ */ React.createElement("div", { className: "score-members" }, ids.filter((p) => teamOf(s, p) === side && !isTablet(s, p)).map((p) => nameOf(s, p)).join(" \xB7 ")));
     const canTapBoard = s.phase === "faceoff" && (((_b = s.face) == null ? void 0 : _b.stage) === "answer1" || ((_c = s.face) == null ? void 0 : _c.stage) === "answer2") || s.phase === "round" || s.phase === "steal" || s.phase === "roundEnd";
     const onTapCard = (i) => {
       if (s.phase === "roundEnd") revealLate(i);
@@ -2479,16 +2533,15 @@ window.LF_BACKEND = {"url":"https://tcnhhjakjdyzozbwnbqy.supabase.co","key":"sb_
         controls = /* @__PURE__ */ React.createElement("div", { className: "flex gap-3 flex-wrap items-center" }, /* @__PURE__ */ React.createElement("span", { className: "note" }, "Waiting for a buzz\u2026"), /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: resetBuzzers }, "Reset buzzers"), /* @__PURE__ */ React.createElement("span", { className: "muted text-sm" }, "Phone trouble? Tap who was first:"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip", onClick: () => declareBuzz(f.p1) }, nameOf(s, f.p1)), /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip", onClick: () => declareBuzz(f.p2) }, nameOf(s, f.p2)));
       } else if (s.openQ) {
         controls = /* @__PURE__ */ React.createElement("div", { className: "flex gap-3 flex-wrap items-center" }, /* @__PURE__ */ React.createElement("span", { className: "note" }, /* @__PURE__ */ React.createElement("b", { className: "gold" }, nameOf(s, f.answering)), ", say your answer!", (() => {
-          var _a2, _b2, _c2;
           const r = players[f.answering];
-          return ((_a2 = r == null ? void 0 : r.answer) == null ? void 0 : _a2.id) === ((_b2 = s.turn) == null ? void 0 : _b2.id) && clean((_c2 = r == null ? void 0 : r.answer) == null ? void 0 : _c2.text) ? /* @__PURE__ */ React.createElement(React.Fragment, null, " Typed: ", /* @__PURE__ */ React.createElement("b", { className: "gold" }, "\u201C", clean(r.answer.text, 40), "\u201D")) : null;
+          return s.turn && (r == null ? void 0 : r.answer) && r.answer.id === s.turn.id && clean(r.answer.text) ? /* @__PURE__ */ React.createElement(React.Fragment, null, " Typed: ", /* @__PURE__ */ React.createElement("b", { className: "gold" }, "\u201C", clean(r.answer.text, 40), "\u201D")) : null;
         })()), /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: () => judge(true) }, "Correct (+", s.settings.openPts || 10, ")"), /* @__PURE__ */ React.createElement(Btn, { kind: "red", big: true, onClick: () => judge(false) }, "Wrong"));
       } else {
-        controls = /* @__PURE__ */ React.createElement("div", { className: "flex gap-3 flex-wrap items-center" }, /* @__PURE__ */ React.createElement("span", { className: "note" }, /* @__PURE__ */ React.createElement("b", { className: "gold" }, nameOf(s, f.answering)), ", say it and type it on your phone. Or tap the matching card."), /* @__PURE__ */ React.createElement(Btn, { kind: "red", big: true, onClick: () => faceAnswer(-1) }, "Not on the board"));
+        controls = /* @__PURE__ */ React.createElement("div", { className: "flex gap-3 flex-wrap items-center" }, /* @__PURE__ */ React.createElement("span", { className: "note" }, /* @__PURE__ */ React.createElement("b", { className: "gold" }, nameOf(s, f.answering)), ", ", tabletMode(s) ? "say your answer! Tap the matching card." : "say it and type it on your phone. Or tap the matching card."), /* @__PURE__ */ React.createElement(Btn, { kind: "red", big: true, onClick: () => faceAnswer(-1) }, "Not on the board"));
       }
     } else if (s.phase === "round") {
       status = /* @__PURE__ */ React.createElement("div", { className: "status-big" }, /* @__PURE__ */ React.createElement("span", { className: "gold" }, sideName(s, s.control)), " is guessing", /* @__PURE__ */ React.createElement(Strikes, { n: s.strikes }));
-      controls = /* @__PURE__ */ React.createElement("div", { className: "flex gap-3 flex-wrap items-center" }, /* @__PURE__ */ React.createElement("span", { className: "note" }, "Phones type the answers. You can also tap a card."), /* @__PURE__ */ React.createElement(Btn, { kind: "red", big: true, onClick: roundStrike }, "Strike"), s.strikes === 0 && s.board.filter((c) => c.r).length <= 1 && /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: passControl }, "Pass to ", sideName(s, otherSide(s, s.control))));
+      controls = /* @__PURE__ */ React.createElement("div", { className: "flex gap-3 flex-wrap items-center" }, /* @__PURE__ */ React.createElement("span", { className: "note" }, tabletMode(s) ? "Say the answers out loud. Tap the card when it's right." : "Phones type the answers. You can also tap a card."), /* @__PURE__ */ React.createElement(Btn, { kind: "red", big: true, onClick: roundStrike }, "Strike"), s.strikes === 0 && s.board.filter((c) => c.r).length <= 1 && /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: passControl }, "Pass to ", sideName(s, otherSide(s, s.control))));
     } else if (s.phase === "steal") {
       status = /* @__PURE__ */ React.createElement("div", { className: "status-big" }, /* @__PURE__ */ React.createElement("span", { className: "gold" }, sideName(s, s.stealSide)), ", one guess to steal ", s.bank, " points!");
       controls = /* @__PURE__ */ React.createElement("div", { className: "flex gap-3 flex-wrap items-center" }, /* @__PURE__ */ React.createElement("span", { className: "note" }, "Tap the card if they got it."), /* @__PURE__ */ React.createElement(Btn, { kind: "red", big: true, onClick: () => stealAnswer(-1) }, "Steal missed"));
@@ -2567,7 +2620,7 @@ window.LF_BACKEND = {"url":"https://tcnhhjakjdyzozbwnbqy.supabase.co","key":"sb_
     };
     return /* @__PURE__ */ React.createElement("div", { className: "screen prep" }, /* @__PURE__ */ React.createElement("div", { className: "prep-inner" }, /* @__PURE__ */ React.createElement("h1", { className: "display shared-title" }, "A Holiday Feud game for you!"), !loaded ? /* @__PURE__ */ React.createElement("p", { className: "pulse text-xl" }, "Opening the shared game\u2026") : !items.length ? /* @__PURE__ */ React.createElement("div", { className: "panel" }, /* @__PURE__ */ React.createElement("p", { className: "text-lg" }, "This shared game has no questions, or the link is wrong. Ask your friend to send it again."), /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: onCancel }, "Go to the start page")) : /* @__PURE__ */ React.createElement("div", { className: "panel" }, /* @__PURE__ */ React.createElement("p", { className: "text-lg" }, /* @__PURE__ */ React.createElement("b", { className: "gold" }, items.length), " questions \xB7 ", setup.rounds, " rounds \xB7 ", setup.mode === "teams" ? `${setup.teamA} vs ${setup.teamB}` : "everyone for themselves"), /* @__PURE__ */ React.createElement("ol", { className: "shared-list" }, items.map((it) => /* @__PURE__ */ React.createElement("li", { key: it.id }, it.q))), own ? /* @__PURE__ */ React.createElement("p", { className: "muted" }, "This is your own game.") : /* @__PURE__ */ React.createElement("p", { className: "muted" }, "You get your own copy. Change anything you like; your friend's game stays as it is.", mineLoaded && mineItems.length > 0 && /* @__PURE__ */ React.createElement(React.Fragment, null, " The ", mineItems.length, " questions you prepared on this device stay saved under your old set code, ", /* @__PURE__ */ React.createElement("span", { className: "set-code-inline" }, mine), ".")), err2 && /* @__PURE__ */ React.createElement("p", { className: "err" }, err2), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-3" }, /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: take, disabled: busy }, own ? "Open it" : busy ? "Copying\u2026" : "Get this game"), /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: onCancel }, "No thanks")))));
   }
-  var defaultSetup = () => ({ title: "", teamA: TEAMS.A.name, teamB: TEAMS.B.name, rounds: 6, mode: "teams", pack: "family" });
+  var defaultSetup = () => ({ title: "", teamA: TEAMS.A.name, teamB: TEAMS.B.name, rounds: 6, mode: "teams", pack: "family", playMode: "phones" });
   function cleanSetup(g) {
     const d = defaultSetup();
     if (!g || typeof g !== "object") return d;
@@ -2577,6 +2630,7 @@ window.LF_BACKEND = {"url":"https://tcnhhjakjdyzozbwnbqy.supabase.co","key":"sb_
       teamB: clean(g.teamB, 24) || d.teamB,
       rounds: Math.max(1, Math.min(30, Math.round(Number(g.rounds) || d.rounds))),
       pack: ["family", "hanukkah", "all"].includes(g.pack) ? g.pack : "family",
+      playMode: g.playMode === "tablets" ? "tablets" : "phones",
       mode: g.mode === "solo" ? "solo" : "teams"
     };
   }
@@ -2998,7 +3052,7 @@ window.LF_BACKEND = {"url":"https://tcnhhjakjdyzozbwnbqy.supabase.co","key":"sb_
     return /* @__PURE__ */ React.createElement("div", { className: "screen prep" }, /* @__PURE__ */ React.createElement("div", { className: "prep-inner" }, /* @__PURE__ */ React.createElement("div", { className: "prep-head" }, /* @__PURE__ */ React.createElement("h1", { className: "display" }, "Prepare your game"), /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: onBack }, "Back")), /* @__PURE__ */ React.createElement("p", { className: "prep-lead" }, "Set up your game days ahead: team names, rounds, and your own questions and answers. Everything saves automatically and is still here when you come back. Players never see this screen. On party night, tap ", /* @__PURE__ */ React.createElement("b", null, "Host a new game"), " on the same device, and during the game tap ", /* @__PURE__ */ React.createElement("b", null, "My next question"), " to play your questions in order."), /* @__PURE__ */ React.createElement("section", { className: "panel" }, /* @__PURE__ */ React.createElement("h2", { className: "display text-2xl text-[var(--gold)]" }, "Game setup"), /* @__PURE__ */ React.createElement("label", { className: "field" }, /* @__PURE__ */ React.createElement("span", null, "Game name"), /* @__PURE__ */ React.createElement("input", { id: "setup-title", className: "input", value: setup.title, maxLength: 40, placeholder: "Holiday night at Grandma's", onChange: (e) => {
       saveSetup({ title: e.target.value });
       account == null ? void 0 : account.renameGame(setId, e.target.value);
-    } })), /* @__PURE__ */ React.createElement("div", { className: "setup-grid" }, /* @__PURE__ */ React.createElement("label", { className: "field" }, /* @__PURE__ */ React.createElement("span", null, "Team 1 name"), /* @__PURE__ */ React.createElement("input", { id: "setup-team-a", className: "input", value: setup.teamA, maxLength: 24, onChange: (e) => saveSetup({ teamA: e.target.value }) })), /* @__PURE__ */ React.createElement("label", { className: "field" }, /* @__PURE__ */ React.createElement("span", null, "Team 2 name"), /* @__PURE__ */ React.createElement("input", { id: "setup-team-b", className: "input", value: setup.teamB, maxLength: 24, onChange: (e) => saveSetup({ teamB: e.target.value }) }))), /* @__PURE__ */ React.createElement("div", { className: "settings" }, /* @__PURE__ */ React.createElement("div", { className: "setting" }, /* @__PURE__ */ React.createElement("span", { className: "setting-label" }, "Rounds"), /* @__PURE__ */ React.createElement("div", { className: "stepper" }, /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => saveSetup({ rounds: Math.max(1, setup.rounds - 1) }), "aria-label": "Fewer rounds" }, "\u2212"), /* @__PURE__ */ React.createElement("b", null, setup.rounds), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => saveSetup({ rounds: Math.min(30, setup.rounds + 1) }), "aria-label": "More rounds" }, "+")), library.length > 0 && setup.rounds !== library.length && /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip", onClick: () => saveSetup({ rounds: Math.min(30, library.length) }) }, "Match my ", library.length, " questions")), /* @__PURE__ */ React.createElement("div", { className: "setting" }, /* @__PURE__ */ React.createElement("span", { className: "setting-label" }, "Ready-made questions"), /* @__PURE__ */ React.createElement("div", { className: "seg" }, [["family", PACKS.family], ["hanukkah", PACKS.hanukkah], ["all", "Both"]].map(([k, label]) => /* @__PURE__ */ React.createElement("button", { key: k, type: "button", className: setup.pack === k ? "on" : "", onClick: () => saveSetup({ pack: k }) }, label)))), /* @__PURE__ */ React.createElement("div", { className: "setting" }, /* @__PURE__ */ React.createElement("span", { className: "setting-label" }, "Play as"), /* @__PURE__ */ React.createElement("div", { className: "seg" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: setup.mode === "teams" ? "on" : "", onClick: () => saveSetup({ mode: "teams" }) }, "Two teams"), /* @__PURE__ */ React.createElement("button", { type: "button", className: setup.mode === "solo" ? "on" : "", onClick: () => saveSetup({ mode: "solo" }) }, "Everyone for themselves")))), /* @__PURE__ */ React.createElement("p", { className: "muted text-sm" }, "Saved automatically. When you host from this device, the game starts with these settings.")), /* @__PURE__ */ React.createElement("section", { className: "panel" }, /* @__PURE__ */ React.createElement("h2", { className: "display text-2xl text-[var(--gold)]" }, "Your questions ", loaded ? `(${library.length})` : ""), /* @__PURE__ */ React.createElement(QuestionLibrary, { items: library, save, used: [], err: err2 })), /* @__PURE__ */ React.createElement("section", { className: "panel" }, /* @__PURE__ */ React.createElement("h2", { className: "display text-2xl text-[var(--gold)]" }, "Share with friends"), /* @__PURE__ */ React.createElement("p", null, "Send this link to a friend who wants to host their own game with your questions. They get their own copy, so their changes never touch yours. Friends who only play in your game don't need it: they join with the room code on your TV."), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-2" }, /* @__PURE__ */ React.createElement("input", { id: "share-link", ref: shareRef, className: "input flex-1 min-w-[14rem] share-in", readOnly: true, value: shareLink(setId), onFocus: (e) => e.target.select() }), /* @__PURE__ */ React.createElement("button", { type: "button", className: "btn btn-gold", onClick: () => copyText(shareLink(setId), shareRef.current, setShareMsg) }, "Copy link")), shareMsg && /* @__PURE__ */ React.createElement("p", { className: "flash" }, shareMsg), /* @__PURE__ */ React.createElement("p", { className: "muted text-sm" }, "The link shows the answers too, so only send it to people who won't be playing your game.")), /* @__PURE__ */ React.createElement("section", { className: "panel" }, /* @__PURE__ */ React.createElement("h2", { className: "display text-xl" }, "Your private set code"), /* @__PURE__ */ React.createElement("p", null, "Your questions are saved under this code, and this device remembers it. To edit or host them from another device, type the code there."), /* @__PURE__ */ React.createElement("p", { className: "set-code" }, setId), /* @__PURE__ */ React.createElement("form", { className: "flex flex-wrap gap-2", onSubmit: switchSet }, /* @__PURE__ */ React.createElement("input", { id: "set-code", className: "input flex-1 min-w-[12rem]", value: other, onChange: (e) => setOther(e.target.value), placeholder: "Use a set code from another device", autoComplete: "off" }), /* @__PURE__ */ React.createElement("button", { type: "submit", className: "btn btn-ghost", disabled: !other.trim() }, "Load")), msg && /* @__PURE__ */ React.createElement("p", { className: "flash" }, msg)), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-3" }, /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: onHost }, "Host a game", library.length ? ` with these ${library.length} questions` : ""), /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: onBack }, "Back"))));
+    } })), /* @__PURE__ */ React.createElement("div", { className: "setup-grid" }, /* @__PURE__ */ React.createElement("label", { className: "field" }, /* @__PURE__ */ React.createElement("span", null, "Team 1 name"), /* @__PURE__ */ React.createElement("input", { id: "setup-team-a", className: "input", value: setup.teamA, maxLength: 24, onChange: (e) => saveSetup({ teamA: e.target.value }) })), /* @__PURE__ */ React.createElement("label", { className: "field" }, /* @__PURE__ */ React.createElement("span", null, "Team 2 name"), /* @__PURE__ */ React.createElement("input", { id: "setup-team-b", className: "input", value: setup.teamB, maxLength: 24, onChange: (e) => saveSetup({ teamB: e.target.value }) }))), /* @__PURE__ */ React.createElement("div", { className: "settings" }, /* @__PURE__ */ React.createElement("div", { className: "setting" }, /* @__PURE__ */ React.createElement("span", { className: "setting-label" }, "Rounds"), /* @__PURE__ */ React.createElement("div", { className: "stepper" }, /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => saveSetup({ rounds: Math.max(1, setup.rounds - 1) }), "aria-label": "Fewer rounds" }, "\u2212"), /* @__PURE__ */ React.createElement("b", null, setup.rounds), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => saveSetup({ rounds: Math.min(30, setup.rounds + 1) }), "aria-label": "More rounds" }, "+")), library.length > 0 && setup.rounds !== library.length && /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip", onClick: () => saveSetup({ rounds: Math.min(30, library.length) }) }, "Match my ", library.length, " questions")), /* @__PURE__ */ React.createElement("div", { className: "setting" }, /* @__PURE__ */ React.createElement("span", { className: "setting-label" }, "Buzzers"), /* @__PURE__ */ React.createElement("div", { className: "seg" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: setup.playMode !== "tablets" ? "on" : "", onClick: () => saveSetup({ playMode: "phones" }) }, "Everyone's phones"), /* @__PURE__ */ React.createElement("button", { type: "button", className: setup.playMode === "tablets" ? "on" : "", onClick: () => saveSetup({ playMode: "tablets", mode: "teams" }) }, "Two buzzer tablets"))), /* @__PURE__ */ React.createElement("div", { className: "setting" }, /* @__PURE__ */ React.createElement("span", { className: "setting-label" }, "Ready-made questions"), /* @__PURE__ */ React.createElement("div", { className: "seg" }, [["family", PACKS.family], ["hanukkah", PACKS.hanukkah], ["all", "Both"]].map(([k, label]) => /* @__PURE__ */ React.createElement("button", { key: k, type: "button", className: setup.pack === k ? "on" : "", onClick: () => saveSetup({ pack: k }) }, label)))), /* @__PURE__ */ React.createElement("div", { className: "setting" }, /* @__PURE__ */ React.createElement("span", { className: "setting-label" }, "Play as"), /* @__PURE__ */ React.createElement("div", { className: "seg" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: setup.mode === "teams" ? "on" : "", onClick: () => saveSetup({ mode: "teams" }) }, "Two teams"), /* @__PURE__ */ React.createElement("button", { type: "button", className: setup.mode === "solo" ? "on" : "", onClick: () => saveSetup({ mode: "solo" }) }, "Everyone for themselves")))), /* @__PURE__ */ React.createElement("p", { className: "muted text-sm" }, "Saved automatically. When you host from this device, the game starts with these settings.")), /* @__PURE__ */ React.createElement("section", { className: "panel" }, /* @__PURE__ */ React.createElement("h2", { className: "display text-2xl text-[var(--gold)]" }, "Your questions ", loaded ? `(${library.length})` : ""), /* @__PURE__ */ React.createElement(QuestionLibrary, { items: library, save, used: [], err: err2 })), /* @__PURE__ */ React.createElement("section", { className: "panel" }, /* @__PURE__ */ React.createElement("h2", { className: "display text-2xl text-[var(--gold)]" }, "Share with friends"), /* @__PURE__ */ React.createElement("p", null, "Send this link to a friend who wants to host their own game with your questions. They get their own copy, so their changes never touch yours. Friends who only play in your game don't need it: they join with the room code on your TV."), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-2" }, /* @__PURE__ */ React.createElement("input", { id: "share-link", ref: shareRef, className: "input flex-1 min-w-[14rem] share-in", readOnly: true, value: shareLink(setId), onFocus: (e) => e.target.select() }), /* @__PURE__ */ React.createElement("button", { type: "button", className: "btn btn-gold", onClick: () => copyText(shareLink(setId), shareRef.current, setShareMsg) }, "Copy link")), shareMsg && /* @__PURE__ */ React.createElement("p", { className: "flash" }, shareMsg), /* @__PURE__ */ React.createElement("p", { className: "muted text-sm" }, "The link shows the answers too, so only send it to people who won't be playing your game.")), /* @__PURE__ */ React.createElement("section", { className: "panel" }, /* @__PURE__ */ React.createElement("h2", { className: "display text-xl" }, "Your private set code"), /* @__PURE__ */ React.createElement("p", null, "Your questions are saved under this code, and this device remembers it. To edit or host them from another device, type the code there."), /* @__PURE__ */ React.createElement("p", { className: "set-code" }, setId), /* @__PURE__ */ React.createElement("form", { className: "flex flex-wrap gap-2", onSubmit: switchSet }, /* @__PURE__ */ React.createElement("input", { id: "set-code", className: "input flex-1 min-w-[12rem]", value: other, onChange: (e) => setOther(e.target.value), placeholder: "Use a set code from another device", autoComplete: "off" }), /* @__PURE__ */ React.createElement("button", { type: "submit", className: "btn btn-ghost", disabled: !other.trim() }, "Load")), msg && /* @__PURE__ */ React.createElement("p", { className: "flash" }, msg)), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-3" }, /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: onHost }, "Host a game", library.length ? ` with these ${library.length} questions` : ""), /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: onBack }, "Back"))));
   }
   function HostTools({ s, act, live, library, saveLibrary, libErr, pin, code, onClose }) {
     var _a, _b;
@@ -3239,8 +3293,158 @@ window.LF_BACKEND = {"url":"https://tcnhhjakjdyzozbwnbqy.supabase.co","key":"sb_
       if (v) send({ answer: { id: t.id, text: v, at: Date.now() } });
     } }, /* @__PURE__ */ React.createElement("label", { className: "field" }, /* @__PURE__ */ React.createElement("span", null, label), /* @__PURE__ */ React.createElement("input", { id: "answer-box", className: "input big-input", value: text, maxLength: 40, onChange: (e) => setText(e.target.value), placeholder: "Type your answer", autoComplete: "off" })), /* @__PURE__ */ React.createElement("button", { type: "submit", className: "btn btn-gold btn-big w-full", disabled: !clean(text) }, "Send answer"));
   }
+  function tabletPid() {
+    let p = local.get("lf-tablet-pid");
+    if (!p || !/^p[a-z0-9]{4,12}$/.test(p)) {
+      let r = "";
+      while (r.length < 10) r += rid();
+      p = "pt" + r.slice(0, 10);
+      local.set("lf-tablet-pid", p);
+    }
+    return p;
+  }
+  function Tablet({ db, code, initialTeam, onLeave }) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
+    const pid = useMemo(tabletPid, []);
+    const [team, setTeam] = useState(initialTeam === "A" || initialTeam === "B" ? initialTeam : null);
+    const recRef = useRef({ pid, code, name: "Buzzer", team, tablet: true, v: 0 });
+    const docRef = useMemo(() => db.doc(`rooms/${code}/players/${pid}`), [db, code, pid]);
+    const write = useWriter(docRef, () => {
+    });
+    const [fast, setFast] = useState(false);
+    const { state: s, status, hostNow } = useRoomState(db, code, fast);
+    const [early, setEarly] = useState(false);
+    const [leaving, setLeaving] = useState(false);
+    const send = useCallback((patch) => {
+      const next = { ...recRef.current, ...patch, v: Math.max((recRef.current.v || 0) + 1, Date.now()), ts: Date.now() };
+      recRef.current = next;
+      write(next);
+    }, [write]);
+    useEffect(() => {
+      if (team) send({ team, left: false });
+    }, [team]);
+    const pickTeam = (t) => {
+      Sound.ensure();
+      setTeam(t);
+      local.set("lf-tablet", JSON.stringify({ code, team: t }));
+    };
+    const wake = useRef(null);
+    const keepAwake = async () => {
+      try {
+        if (!wake.current && navigator.wakeLock) wake.current = await navigator.wakeLock.request("screen");
+      } catch (e) {
+      }
+    };
+    useEffect(() => {
+      const onVis = () => {
+        if (document.visibilityState === "visible") {
+          wake.current = null;
+          keepAwake();
+        }
+      };
+      document.addEventListener("visibilitychange", onVis);
+      return () => document.removeEventListener("visibilitychange", onVis);
+    }, []);
+    const f = s == null ? void 0 : s.face;
+    const mine = !!(s && s.phase === "faceoff" && f && (f.p1 === pid || f.p2 === pid));
+    useEffect(() => {
+      setFast(mine && (f.stage === "ready" || f.stage === "open"));
+    }, [mine, f == null ? void 0 : f.stage]);
+    const played = useRef(/* @__PURE__ */ new Set());
+    useEffect(() => {
+      var _a2;
+      if (!((_a2 = s == null ? void 0 : s.buzz) == null ? void 0 : _a2.winner) || played.current.has(s.buzz.id)) return;
+      played.current.add(s.buzz.id);
+      if (s.buzz.winner === pid) {
+        Sound.ding();
+        try {
+          navigator.vibrate && navigator.vibrate([80, 40, 80]);
+        } catch (e) {
+        }
+      }
+    }, [(_a = s == null ? void 0 : s.buzz) == null ? void 0 : _a.winner, (_b = s == null ? void 0 : s.buzz) == null ? void 0 : _b.id]);
+    const leave = () => {
+      send({ left: true });
+      local.del("lf-tablet");
+      setTimeout(onLeave, 250);
+    };
+    const shell = (body, cls = "") => /* @__PURE__ */ React.createElement("div", { className: "screen tablet " + cls, onPointerDown: keepAwake }, body, /* @__PURE__ */ React.createElement("div", { className: "tablet-foot" }, /* @__PURE__ */ React.createElement("span", null, "Game ", code, team && s ? ` \xB7 ${teamName(s, team)}` : ""), leaving ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip chip-warn", onClick: leave }, "Stop being a buzzer?"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip", onClick: () => setLeaving(false) }, "Keep it")) : /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip", onClick: () => setLeaving(true) }, "Settings"), leaving && team && /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip", onClick: () => {
+      setTeam(null);
+      setLeaving(false);
+    } }, "Switch team")));
+    if (!s) {
+      return shell(
+        /* @__PURE__ */ React.createElement("div", { className: "tablet-center" }, status === "missing" ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("h1", { className: "display tablet-big" }, "No game called ", code), /* @__PURE__ */ React.createElement("p", { className: "tablet-sub" }, "Check the code on the TV."), /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: onLeave }, "Back")) : /* @__PURE__ */ React.createElement("p", { className: "pulse tablet-sub" }, status === "slow" ? "Still connecting\u2026 check the Wi-Fi." : "Connecting to the game\u2026"))
+      );
+    }
+    if (!team) {
+      return shell(
+        /* @__PURE__ */ React.createElement("div", { className: "tablet-center" }, /* @__PURE__ */ React.createElement("h1", { className: "display tablet-big" }, "Which team is this buzzer for?"), /* @__PURE__ */ React.createElement("div", { className: "tablet-teams" }, ["A", "B"].map((t) => /* @__PURE__ */ React.createElement("button", { key: t, type: "button", className: "team-pick " + TEAMS[t].cls, onClick: () => pickTeam(t) }, teamName(s, t)))))
+      );
+    }
+    const kicked = (_c = s.kicked) == null ? void 0 : _c[pid];
+    if (kicked) {
+      return shell(
+        /* @__PURE__ */ React.createElement("div", { className: "tablet-center" }, /* @__PURE__ */ React.createElement("h1", { className: "display tablet-big" }, "This buzzer was removed"), /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: () => send({ left: false }) }, "Connect it again"))
+      );
+    }
+    if (mine) {
+      const open = f.stage === "open" && ((_d = s.buzz) == null ? void 0 : _d.open);
+      const pressed = ((_e = recRef.current.buzz) == null ? void 0 : _e.id) === ((_f = s.buzz) == null ? void 0 : _f.id);
+      const winner = (_g = s.buzz) == null ? void 0 : _g.winner;
+      if (winner) {
+        const me = winner === pid;
+        return shell(
+          /* @__PURE__ */ React.createElement("div", { className: "tablet-center tablet-outcome " + (me ? "won" : "lost") }, /* @__PURE__ */ React.createElement("h1", { className: "display tablet-huge" }, me ? "FIRST!" : "Too slow!"), /* @__PURE__ */ React.createElement("p", { className: "tablet-sub" }, me ? "Say your answer out loud!" : `${sideName(s, sideOf(s, winner))} buzzed first.`), f.stage === "answer2" && f.answering === pid && /* @__PURE__ */ React.createElement("p", { className: "tablet-sub gold" }, "Your turn to answer now!")),
+          me ? "lit" : ""
+        );
+      }
+      return shell(
+        /* @__PURE__ */ React.createElement("div", { className: "tablet-center" }, /* @__PURE__ */ React.createElement("p", { className: "tablet-team display" }, teamName(s, team)), /* @__PURE__ */ React.createElement(
+          "button",
+          {
+            type: "button",
+            className: "buzz-btn tablet-buzz" + (open && !pressed ? " live" : "") + (pressed ? " pressed" : "") + (early ? " nope" : ""),
+            onPointerDown: (e) => {
+              e.preventDefault();
+              Sound.ensure();
+              keepAwake();
+              if (open && !pressed) {
+                send({ buzz: { id: s.buzz.id, at: hostNow() } });
+                Sound.buzz();
+                try {
+                  navigator.vibrate && navigator.vibrate(60);
+                } catch (err2) {
+                }
+              } else if (!open) {
+                setEarly(true);
+                setTimeout(() => setEarly(false), 500);
+              }
+            },
+            "aria-label": "Buzz"
+          },
+          pressed ? "BUZZED!" : open ? "BUZZ" : "WAIT"
+        ), /* @__PURE__ */ React.createElement("p", { className: "tablet-sub" }, pressed ? "Checking who was first\u2026" : open ? "Press it!" : early ? "Not yet! Wait for it\u2026" : "Get ready\u2026 the buzzer lights up any second!"))
+      );
+    }
+    const st = standings(s);
+    const myScore = ((_h = s.scores) == null ? void 0 : _h[team]) || 0;
+    let line = "Get ready for the face-off!";
+    if (s.phase === "lobby") line = "Connected! Waiting for the host to start.";
+    else if (s.phase === "round") line = s.control === team ? "Your team is answering!" : `${teamName(s, s.control)} is answering`;
+    else if (s.phase === "steal") line = s.stealSide === team ? "Your team can steal! Huddle up!" : `${teamName(s, s.stealSide)} is trying to steal`;
+    else if (s.phase === "roundEnd" && s.last) line = s.last.side === team ? `Your team won ${s.last.pts} points!` : s.last.side ? `${sideName(s, s.last.side)} won ${s.last.pts} points` : "Nobody got that one!";
+    else if (s.phase === "survey") line = "The family survey is running";
+    else if (s.phase === "final") {
+      const top = (_j = (_i = st[0]) == null ? void 0 : _i.score) != null ? _j : 0;
+      line = st.some((x) => x.side === team && x.score === top) ? "Your team won! Congratulations!" : `${st.filter((x) => x.score === top).map((x) => x.name).join(" & ")} won!`;
+    }
+    return shell(
+      /* @__PURE__ */ React.createElement("div", { className: "tablet-center " + TEAMS[team].cls }, s.phase === "final" && ((_k = st[0]) == null ? void 0 : _k.side) === team && /* @__PURE__ */ React.createElement(Confetti, null), /* @__PURE__ */ React.createElement("p", { className: "tablet-team display" }, teamName(s, team)), /* @__PURE__ */ React.createElement("p", { className: "tablet-score display" }, myScore), /* @__PURE__ */ React.createElement("p", { className: "tablet-sub" }, line), (s.phase === "round" || s.phase === "steal") && /* @__PURE__ */ React.createElement("div", { className: "phone-strikes" }, [0, 1, 2].map((i) => /* @__PURE__ */ React.createElement("span", { key: i, className: "pstrike" + (i < s.strikes ? " on" : "") }, /* @__PURE__ */ React.createElement(XMark, { off: i >= s.strikes })))), /* @__PURE__ */ React.createElement("div", { className: "mini-scores" }, st.map((x) => /* @__PURE__ */ React.createElement("span", { key: x.side, className: x.side === team ? "me" : "" }, x.name, " ", /* @__PURE__ */ React.createElement("b", null, x.score)))))
+    );
+  }
   function Remote({ db, code, pin, onLeave }) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d;
     const pid = useMemo(myPid, []);
     const recRef = useRef({ pid, code, name: "Host remote", remote: true, pin, v: 0, cmd: null });
     const docRef = useMemo(() => db.doc(`rooms/${code}/players/${pid}`), [db, code, pid]);
@@ -3284,7 +3488,7 @@ window.LF_BACKEND = {"url":"https://tcnhhjakjdyzozbwnbqy.supabase.co","key":"sb_
     const hiddenLeft = s.phase === "roundEnd" ? s.board.filter((c) => !c.r).length : 0;
     const st = standings(s);
     const typedRec = answering ? players[f.answering] : null;
-    const typedNow = typedRec && ((_a = typedRec.answer) == null ? void 0 : _a.id) === ((_b = s.turn) == null ? void 0 : _b.id) ? clean(typedRec.answer.text, 40) : "";
+    const typedNow = typedRec && s.turn && typedRec.answer && typedRec.answer.id === s.turn.id ? clean(typedRec.answer.text, 40) : "";
     let main = null;
     if (s.phase === "lobby") {
       main = /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", { className: "remote-status" }, activeIds(s).length, " players joined"), /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: () => cmd("start"), disabled: activeIds(s).length < 2 }, "Start the game"));
@@ -3306,10 +3510,10 @@ window.LF_BACKEND = {"url":"https://tcnhhjakjdyzozbwnbqy.supabase.co","key":"sb_
     } else if (s.phase === "steal") {
       main = /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", { className: "remote-status" }, sideName(s, s.stealSide), " can steal ", s.bank), /* @__PURE__ */ React.createElement(Btn, { kind: "red", big: true, onClick: () => cmd("strike") }, "Steal missed"));
     } else if (s.phase === "final") {
-      main = /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", { className: "remote-status" }, "Game over! ", (_c = st[0]) == null ? void 0 : _c.name, " wins."), /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: () => cmd("again") }, "Play again"));
+      main = /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", { className: "remote-status" }, "Game over! ", (_a = st[0]) == null ? void 0 : _a.name, " wins."), /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: () => cmd("again") }, "Play again"));
     }
     return shell(
-      /* @__PURE__ */ React.createElement(React.Fragment, null, s.question && s.phase !== "pick" && s.phase !== "lobby" && /* @__PURE__ */ React.createElement("p", { className: "remote-q" }, s.question), s.typed && s.typed.verdict === "pending" && ["faceoff", "round", "steal"].includes(s.phase) && /* @__PURE__ */ React.createElement("div", { className: "review" }, /* @__PURE__ */ React.createElement("p", { className: "review-title" }, /* @__PURE__ */ React.createElement("b", null, s.typed.name), " answered"), /* @__PURE__ */ React.createElement("p", { className: "review-text" }, "\u201C", s.typed.text, "\u201D"), /* @__PURE__ */ React.createElement("p", { className: "muted text-sm" }, s.typed.suggest >= 0 ? /* @__PURE__ */ React.createElement(React.Fragment, null, "Looks like ", /* @__PURE__ */ React.createElement("b", null, "#", s.typed.suggest + 1, " ", (_d = s.board[s.typed.suggest]) == null ? void 0 : _d.t)) : s.typed.dupOf >= 0 ? /* @__PURE__ */ React.createElement(React.Fragment, null, "Already on the board (#", s.typed.dupOf + 1, ")") : "No matching answer found"), s.typed.suggest >= 0 && /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: () => cmd("accept") }, "\u2713 Accept: ", (_e = s.board[s.typed.suggest]) == null ? void 0 : _e.t), /* @__PURE__ */ React.createElement(Btn, { kind: "red", big: true, onClick: () => cmd("strike") }, "\u2715 Not on the board"), /* @__PURE__ */ React.createElement("p", { className: "muted text-sm" }, "Or tap the right answer in the key below.")), s.typed && s.typed.verdict !== "pending" && ["faceoff", "round", "steal", "roundEnd"].includes(s.phase) && /* @__PURE__ */ React.createElement("div", { className: "typed small " + s.typed.verdict }, s.typed.name, ": \u201C", s.typed.text, "\u201D ", s.typed.verdict === "hit" ? "\u2713 matched" : s.typed.verdict === "dup" ? "already up" : s.typed.verdict === "override" ? "you're deciding" : "\u2715 no match", s.typed.verdict !== "override" && s.phase !== "roundEnd" && /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip override", onClick: () => cmd("override") }, "Override")), /* @__PURE__ */ React.createElement("div", { className: "remote-actions" }, ((_f = s.typed) == null ? void 0 : _f.verdict) === "pending" && ["faceoff", "round", "steal"].includes(s.phase) ? null : main), s.board.length > 0 && s.phase !== "pick" && /* @__PURE__ */ React.createElement("div", { className: "answer-key" }, /* @__PURE__ */ React.createElement("p", { className: "setting-label" }, "Answer key", canTap ? s.phase === "roundEnd" ? " \xB7 tap to show on TV" : " \xB7 tap to flip" : ""), s.board.map((c, i) => /* @__PURE__ */ React.createElement("button", { key: i, type: "button", className: "key-row" + (c.r ? " done" : ""), disabled: !canTap || c.r, onClick: () => cmd("tap", i) }, /* @__PURE__ */ React.createElement("span", { className: "key-n" }, i + 1), /* @__PURE__ */ React.createElement("span", { className: "key-t" }, c.t), /* @__PURE__ */ React.createElement("b", null, c.p))), s.phase !== "roundEnd" && /* @__PURE__ */ React.createElement("p", { className: "muted text-sm" }, "Bank: ", s.bank)), /* @__PURE__ */ React.createElement("div", { className: "remote-scores" }, st.map((x) => /* @__PURE__ */ React.createElement("span", { key: x.side }, x.name, " ", /* @__PURE__ */ React.createElement("b", null, x.score)))))
+      /* @__PURE__ */ React.createElement(React.Fragment, null, s.question && s.phase !== "pick" && s.phase !== "lobby" && /* @__PURE__ */ React.createElement("p", { className: "remote-q" }, s.question), s.typed && s.typed.verdict === "pending" && ["faceoff", "round", "steal"].includes(s.phase) && /* @__PURE__ */ React.createElement("div", { className: "review" }, /* @__PURE__ */ React.createElement("p", { className: "review-title" }, /* @__PURE__ */ React.createElement("b", null, s.typed.name), " answered"), /* @__PURE__ */ React.createElement("p", { className: "review-text" }, "\u201C", s.typed.text, "\u201D"), /* @__PURE__ */ React.createElement("p", { className: "muted text-sm" }, s.typed.suggest >= 0 ? /* @__PURE__ */ React.createElement(React.Fragment, null, "Looks like ", /* @__PURE__ */ React.createElement("b", null, "#", s.typed.suggest + 1, " ", (_b = s.board[s.typed.suggest]) == null ? void 0 : _b.t)) : s.typed.dupOf >= 0 ? /* @__PURE__ */ React.createElement(React.Fragment, null, "Already on the board (#", s.typed.dupOf + 1, ")") : "No matching answer found"), s.typed.suggest >= 0 && /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: () => cmd("accept") }, "\u2713 Accept: ", (_c = s.board[s.typed.suggest]) == null ? void 0 : _c.t), /* @__PURE__ */ React.createElement(Btn, { kind: "red", big: true, onClick: () => cmd("strike") }, "\u2715 Not on the board"), /* @__PURE__ */ React.createElement("p", { className: "muted text-sm" }, "Or tap the right answer in the key below.")), s.typed && s.typed.verdict !== "pending" && ["faceoff", "round", "steal", "roundEnd"].includes(s.phase) && /* @__PURE__ */ React.createElement("div", { className: "typed small " + s.typed.verdict }, s.typed.name, ": \u201C", s.typed.text, "\u201D ", s.typed.verdict === "hit" ? "\u2713 matched" : s.typed.verdict === "dup" ? "already up" : s.typed.verdict === "override" ? "you're deciding" : "\u2715 no match", s.typed.verdict !== "override" && s.phase !== "roundEnd" && /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip override", onClick: () => cmd("override") }, "Override")), /* @__PURE__ */ React.createElement("div", { className: "remote-actions" }, ((_d = s.typed) == null ? void 0 : _d.verdict) === "pending" && ["faceoff", "round", "steal"].includes(s.phase) ? null : main), s.board.length > 0 && s.phase !== "pick" && /* @__PURE__ */ React.createElement("div", { className: "answer-key" }, /* @__PURE__ */ React.createElement("p", { className: "setting-label" }, "Answer key", canTap ? s.phase === "roundEnd" ? " \xB7 tap to show on TV" : " \xB7 tap to flip" : ""), s.board.map((c, i) => /* @__PURE__ */ React.createElement("button", { key: i, type: "button", className: "key-row" + (c.r ? " done" : ""), disabled: !canTap || c.r, onClick: () => cmd("tap", i) }, /* @__PURE__ */ React.createElement("span", { className: "key-n" }, i + 1), /* @__PURE__ */ React.createElement("span", { className: "key-t" }, c.t), /* @__PURE__ */ React.createElement("b", null, c.p))), s.phase !== "roundEnd" && /* @__PURE__ */ React.createElement("p", { className: "muted text-sm" }, "Bank: ", s.bank)), /* @__PURE__ */ React.createElement("div", { className: "remote-scores" }, st.map((x) => /* @__PURE__ */ React.createElement("span", { key: x.side }, x.name, " ", /* @__PURE__ */ React.createElement("b", null, x.score)))))
     );
   }
   function SurveyCard({ s, rec, send, hostNow }) {
@@ -3399,6 +3603,8 @@ window.LF_BACKEND = {"url":"https://tcnhhjakjdyzozbwnbqy.supabase.co","key":"sb_
       const m = (location.hash || "").match(/^#game-(s[a-z0-9]{8,16})$/);
       if (m) return { kind: "shared", setId: m[1] };
       try {
+        const tb = JSON.parse(local.get("lf-tablet") || "null");
+        if (tb && /^[A-Z]{4}$/.test(tb.code)) return { kind: "tablet", code: tb.code, team: tb.team };
         const p = JSON.parse(local.get("lf-player") || "null");
         if (p && /^[A-Z]{4}$/.test(p.code) && p.name) return { kind: "phone", code: p.code, name: p.name };
         const r = JSON.parse(local.get("lf-remote") || "null");
@@ -3452,6 +3658,10 @@ window.LF_BACKEND = {"url":"https://tcnhhjakjdyzozbwnbqy.supabase.co","key":"sb_
       setMode({ kind: "landing" });
     } });
     if (mode.kind === "phone") return /* @__PURE__ */ React.createElement(Phone, { db, room, code: mode.code, name: mode.name, onLeave: () => setMode({ kind: "landing" }) });
+    if (mode.kind === "tablet") return /* @__PURE__ */ React.createElement(Tablet, { db, code: mode.code, initialTeam: mode.team, onLeave: () => {
+      local.del("lf-tablet");
+      setMode({ kind: "landing" });
+    } });
     if (mode.kind === "remote") return /* @__PURE__ */ React.createElement(Remote, { db, code: mode.code, pin: mode.pin, onLeave: () => {
       local.del("lf-remote");
       setMode({ kind: "landing" });
@@ -3482,7 +3692,10 @@ window.LF_BACKEND = {"url":"https://tcnhhjakjdyzozbwnbqy.supabase.co","key":"sb_
     };
     if (mode.kind === "games") return /* @__PURE__ */ React.createElement(MyGames, { db, account, onBack: () => setMode({ kind: "landing" }), onEdit: openPrep, onHost: hostSet });
     if (mode.kind === "prep") return /* @__PURE__ */ React.createElement(Prep, { key: mode.setId || "device", db, account, initialSetId: mode.setId, onBack: () => setMode({ kind: account.acct ? "games" : "landing" }), onHost: () => host(null) });
-    return /* @__PURE__ */ React.createElement(Landing, { db, onHost: () => host(null), onResume: (c) => host(c), onPrep: () => setMode({ kind: "games" }), onRemote: (code, pin) => {
+    return /* @__PURE__ */ React.createElement(Landing, { db, onHost: () => host(null), onResume: (c) => host(c), onPrep: () => setMode({ kind: "games" }), onTablet: (code) => {
+      local.set("lf-tablet", JSON.stringify({ code }));
+      setMode({ kind: "tablet", code });
+    }, onRemote: (code, pin) => {
       local.set("lf-remote", JSON.stringify({ code, pin }));
       setMode({ kind: "remote", code, pin });
     }, onJoin: (code, name) => setMode({ kind: "phone", code, name }) });

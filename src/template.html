@@ -268,6 +268,22 @@ a.chip { text-decoration: none; display: inline-block; }
 .code-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; }
 .pin-in { font-size: 1.6rem; letter-spacing: .5em; max-width: 9em; text-align: center; }
 .update-banner { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 90; background: var(--gold); color: var(--ink); border: 0; border-radius: 999px; padding: 12px 20px; font: 600 1rem var(--body); box-shadow: 0 10px 30px rgba(0,0,0,.5); cursor: pointer; max-width: calc(100% - 32px); }
+.tablet { min-height: 100dvh; justify-content: space-between; text-align: center; }
+.tablet.lit { background: radial-gradient(circle at 50% 40%, #fff3b8, var(--gold) 55%, var(--gold-deep)); color: var(--ink); }
+.tablet-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(12px, 3vh, 28px); padding-block: 16px; }
+.tablet-big { font-size: clamp(2.2rem, 6vw, 4rem); text-wrap: balance; }
+.tablet-huge { font-size: clamp(4rem, 16vw, 11rem); }
+.tablet-sub { font-size: clamp(1.2rem, 3vw, 2rem); font-weight: 700; text-wrap: balance; }
+.tablet-team { font-size: clamp(2rem, 6vw, 4.2rem); color: var(--team, var(--gold)); }
+.tablet-score { font-size: clamp(5rem, 18vw, 12rem); line-height: 1; color: var(--gold); }
+.tablet-teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; width: min(900px, 100%); }
+.tablet-teams .team-pick { font-size: clamp(1.8rem, 4vw, 3rem); padding: 32px 20px; }
+.tablet-buzz { width: min(82vw, 62vh, 620px); font-size: clamp(4rem, 14vw, 9rem); }
+.tablet-outcome.lost .tablet-huge { color: var(--muted); }
+.tablet-foot { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; color: var(--muted); font-size: .9rem; padding-block: 8px; }
+.tablet.lit .tablet-foot { color: var(--ink); }
+.tablet-ok { color: #8ff0a4; font-weight: 700; font-size: 1.1rem; display: flex; align-items: center; gap: 6px; }
+.buzzer-panel { border-color: var(--sky); }
 .sent-note { font-weight: 700; font-size: 1.2rem; }
 .stage.open { justify-content: center; gap: clamp(16px, 3vh, 36px); }
 .stage.open .question { font-size: clamp(2.2rem, 4.6vw, 5rem); }
