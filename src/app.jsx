@@ -748,6 +748,7 @@ function Host({ db, room, code, initial, onExit }) {
   const undoStack = useRef([]);
   const [syncErr, setSyncErr] = useState(null);
   const [xs, setXs] = useState(null);
+  const [buzzFlash, setBuzzFlash] = useState(null);
   const [custom, setCustom] = useState("");
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [peek, setPeek] = useState(local.get("lf-peek") === "on");
@@ -800,6 +801,7 @@ function Host({ db, room, code, initial, onExit }) {
     const f = s.fx;
     if (!f || played.current.has(f.k)) return;
     played.current.add(f.k);
+    if (f.kind === "ding" && f.who) { setBuzzFlash({ team: f.team, who: f.who, k: f.k }); setTimeout(() => setBuzzFlash((x) => (x && x.k === f.k ? null : x)), 2300); }
     if (f.kind === "strike") { setXs({ n: f.n || 1, k: f.k }); setTimeout(() => setXs((x) => (x && x.k === f.k ? null : x)), 1400); }
     if (Sound[f.kind]) Sound[f.kind]();
   }, [s.fx]);
@@ -884,7 +886,7 @@ function Host({ db, room, code, initial, onExit }) {
     d.buzz.times = presses ? Object.fromEntries(presses.map((p) => [p.pid, p.at])) : null;
     d.face.stage = "answer1";
     d.face.answering = pid;
-    d.fx = fx("ding");
+    d.fx = fx("ding", { team: d.settings.mode === "teams" ? teamOf(d, pid) : null, who: d.settings.mode === "teams" ? sideName(d, teamOf(d, pid) || "A") : nameOf(d, pid) });
   });
 
   const openBuzzers = () => commit((d) => {
@@ -1671,6 +1673,11 @@ function Host({ db, room, code, initial, onExit }) {
       {header}
       {syncBanner}
       <StrikeOverlay n={xs?.n} k={xs?.k} />
+      {buzzFlash && (
+        <div className={"buzz-flash " + (buzzFlash.team ? TEAMS[buzzFlash.team].cls : "")} key={buzzFlash.k} aria-live="assertive">
+          <div className="buzz-flash-text display">{buzzFlash.who}<br />buzzed first!</div>
+        </div>
+      )}
       <main className={"game " + (isTeams ? "teams" : "solo")}>
         {isTeams && <ScoreBox side="A" />}
         <section className={"stage" + (s.openQ && s.phase === "faceoff" ? " open" : "")}>
@@ -3009,7 +3016,7 @@ function Tablet({ db, code, initialTeam, onLeave }) {
 
   const leave = () => { send({ left: true }); local.del("lf-tablet"); setTimeout(onLeave, 250); };
   const shell = (body, cls = "") => (
-    <div className={"screen tablet " + cls} onPointerDown={keepAwake}>
+    <div className={"screen tablet " + (team ? TEAMS[team].cls + " tinted " : "") + cls} onPointerDown={keepAwake}>
       {body}
       <div className="tablet-foot">
         <span>Game {code}{team && s ? ` · ${teamName(s, team)}` : ""}</span>
