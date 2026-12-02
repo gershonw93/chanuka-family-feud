@@ -295,6 +295,16 @@ a.chip { text-decoration: none; display: inline-block; }
 .tablet.lit .tablet-foot { color: #ffffff; }
 .tablet-ok { color: #8ff0a4; font-weight: 700; font-size: 1.1rem; display: flex; align-items: center; gap: 6px; }
 .buzzer-panel { border-color: var(--sky); }
+.answer-clock { --c: var(--gold); width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--c) calc(var(--frac) * 360deg), rgba(255,255,255,.12) 0); flex: none; }
+.answer-clock span { width: 80%; height: 80%; border-radius: 50%; display: grid; place-items: center; background: var(--night); font-family: var(--display); font-size: 2.4rem; color: var(--c); font-variant-numeric: tabular-nums; }
+.answer-clock.lg { width: 150px; height: 150px; margin: 0 auto; }
+.answer-clock.lg span { font-size: 4.4rem; }
+.answer-clock.hurry { --c: #ff4d57; animation: pulse .5s ease-in-out infinite; }
+.tablet.lit .answer-clock span { background: var(--team-dark, #0a1a4a); color: #ffffff; }
+.tablet.lit .answer-clock { --c: #ffffff; }
+.answered-btn { width: 100%; font-size: 1.6rem; padding: 1em; }
+.timeup-bar { position: fixed; top: calc(70px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); z-index: 55; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; background: rgba(0,0,0,.75); border: 2px solid #ff4d57; color: #ffffff; border-radius: 16px; padding: 10px 16px; font-size: 1.2rem; max-width: calc(100% - 32px); }
+.timeup-remote { border-color: #ff4d57; background: rgba(255,77,87,.12); }
 .sent-note { font-weight: 700; font-size: 1.2rem; }
 .stage.open { justify-content: center; gap: clamp(16px, 3vh, 36px); }
 .stage.open .question { font-size: clamp(2.2rem, 4.6vw, 5rem); }

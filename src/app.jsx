@@ -205,6 +205,19 @@ function beginRound(s, kind, opts = {}) {
 // How the buzzers open: "random" (6-9 s after the question appears), "tap" (host), "instant".
 const buzzMode = (s) => s.settings.buzzMode || (s.settings.autoOpen ? "instant" : "random");
 
+// The answer clock: whoever is answering in the face-off gets a few seconds (default 7).
+const answerSec = (s) => (s.settings.answerSec ?? 7);
+const faceAnswering = (s) => s.phase === "faceoff" && s.face && (s.face.stage === "answer1" || s.face.stage === "answer2") && s.face.answering;
+function syncDeadline(d) {
+  const f = d.face;
+  if (faceAnswering(d) && answerSec(d) > 0) {
+    const key = f.stage + ":" + f.answering + ":" + (d.buzz?.id || "");
+    if (f.clockKey !== key) { f.clockKey = key; f.deadline = Date.now() + answerSec(d) * 1000; f.answered = false; }
+  } else if (f && (f.deadline || f.clockKey)) {
+    delete f.deadline; delete f.clockKey; delete f.answered;
+  }
+}
+
 // Schedule the random opening whenever a face-off is waiting for its buzzers.
 function syncAutoOpen(d) {
   const f = d.face;
@@ -519,6 +532,21 @@ function XMark({ off, className = "" }) {
   );
 }
 
+// Seconds left to answer, as a shrinking ring.
+function AnswerClock({ deadline, now, total, size = "md" }) {
+  const [, force] = useState(0);
+  useEffect(() => { const t = setInterval(() => force((x) => x + 1), 100); return () => clearInterval(t); }, []);
+  if (!deadline) return null;
+  const ms = Math.max(0, deadline - now());
+  const left = Math.ceil(ms / 1000);
+  const frac = total ? Math.min(1, ms / (total * 1000)) : 0;
+  return (
+    <div className={"answer-clock " + size + (left <= 3 ? " hurry" : "")} style={{ "--frac": frac }} role="timer" aria-label={`${left} seconds left to answer`}>
+      <span>{left}</span>
+    </div>
+  );
+}
+
 function StrikeOverlay({ n, k }) {
   if (!n) return null;
   return (
@@ -767,7 +795,9 @@ function Host({ db, room, code, initial, onExit }) {
   const commit = useCallback((fn, opts = {}) => {
     const prev = sRef.current;
     const next = clone(prev);
+    if (!opts.noUndo) delete next.timeup; // "time ran out" stays up only until the host's next move
     fn(next);
+    syncDeadline(next);
     syncAutoOpen(next);
     syncTurn(next);
     next.rev = (prev.rev || 0) + 1;
@@ -790,6 +820,8 @@ function Host({ db, room, code, initial, onExit }) {
     next.assign = clone(sRef.current.assign);
     next.remotes = clone(sRef.current.remotes || {});
     next.lastCmd = clone(sRef.current.lastCmd || {});
+    if (faceAnswering(next)) { next.face.answered = true; next.face.deadline = null; }
+    delete next.timeup;
     sRef.current = next;
     setS(next);
     write(next);
@@ -833,6 +865,7 @@ function Host({ db, room, code, initial, onExit }) {
   // Clock: survey timer and buzz resolution.
   const buzzSeen = useRef({ id: null, first: 0 });
   const doneTurns = useRef(new Set());
+  const clockTick = useRef("");
   const lastTick = useRef(0);
   useEffect(() => {
     const iv = setInterval(() => {
@@ -842,6 +875,12 @@ function Host({ db, room, code, initial, onExit }) {
         const sec = Math.ceil(left / 1000);
         if (left > 0 && sec <= 5 && sec !== lastTick.current) { lastTick.current = sec; Sound.tick(); }
         if (left <= 0) finishSurvey();
+      }
+      if (faceAnswering(st) && st.face.deadline && !st.face.answered) {
+        const leftMs = st.face.deadline - Date.now();
+        const sec = Math.ceil(leftMs / 1000);
+        if (leftMs > 0 && sec <= 3 && clockTick.current !== st.face.clockKey + sec) { clockTick.current = st.face.clockKey + sec; Sound.tick(); }
+        if (leftMs <= 0) timeUp();
       }
       if (st.phase === "faceoff" && st.face?.stage === "ready" && st.face.autoAt && Date.now() >= st.face.autoAt) {
         commit((d) => {
@@ -961,7 +1000,7 @@ function Host({ db, room, code, initial, onExit }) {
   const faceAnswer = (idx) => commit((d) => faceAnswerD(d, idx));
 
   // Board-free rounds: the host judges the spoken answer.
-  const judge = (correct) => commit((d) => {
+  const judgeD = (d, correct) => {
     const f = d.face;
     if (!f || !f.answering) return;
     const pid = f.answering;
@@ -983,7 +1022,21 @@ function Host({ db, room, code, initial, onExit }) {
       d.buzz = { id: rid(), open: false, winner: null, times: null };
       d.note = "Both missed. Buzz again, or move on.";
     }
+  };
+  const judge = (correct) => commit((d) => judgeD(d, correct));
+
+  // The answer clock ran out: count it as a miss (the host can Undo if they made it in time).
+  const timeUp = () => commit((d) => {
+    if (!faceAnswering(d) || d.face.answered || !d.face.deadline || Date.now() < d.face.deadline) return;
+    const name = nameOf(d, d.face.answering);
+    if (d.openQ) judgeD(d, false); else faceAnswerD(d, -1);
+    d.timeup = { k: rid(), name };
+    d.note = `Time's up for ${name}!`;
   });
+  const markAnswered = () => commit((d) => {
+    if (faceAnswering(d)) { d.face.answered = true; d.face.deadline = null; }
+  }, { noUndo: true });
+
   // A phone typed its answer: compare it with the hidden cards and play it.
   const typedUndo = useRef(null);
   const judgeTyped = (turnId, pid, text) => {
@@ -1007,6 +1060,7 @@ function Host({ db, room, code, initial, onExit }) {
     if (reviewOn(d)) {
       // Wait for the host: show the answer and the app's suggestion, change nothing yet.
       d.typed = { name: nameOf(d, pid), text: clean(text, 40), verdict: "pending", suggest: dup ? -1 : idx, dupOf: dup ? idx : -1, k: rid() };
+      if (faceAnswering(d)) { d.face.answered = true; d.face.deadline = null; }
       return;
     }
     d.typed = { name: nameOf(d, pid), text: clean(text, 40), verdict: idx < 0 ? "miss" : dup ? "dup" : "hit", k: rid() };
@@ -1174,6 +1228,7 @@ function Host({ db, room, code, initial, onExit }) {
     }),
     setRounds: (n) => commit((d) => { d.settings.rounds = Math.max(Math.max(1, d.roundNo), Math.min(30, n)); }, { noUndo: true }),
     setSurveySec: (n) => commit((d) => { d.settings.surveySec = n; }, { noUndo: true }),
+    setAnswerSec: (n) => commit((d) => { d.settings.answerSec = n; }, { noUndo: true }),
     setOpenPts: (n) => commit((d) => { d.settings.openPts = n; }, { noUndo: true }),
     setBuzzMode: (v) => commit((d) => { d.settings.buzzMode = v; }, { noUndo: true }),
     setJudgeMode: (v) => commit((d) => { d.settings.judgeMode = v; }, { noUndo: true }),
@@ -1243,6 +1298,7 @@ function Host({ db, room, code, initial, onExit }) {
       case "reset": if (st.phase === "faceoff") resetBuzzers(); break;
       case "override": overrideTyped(); break;
       case "accept": acceptPending(); break;
+      case "answered": markAnswered(); break;
       case "reveal": revealLate(Number(c.arg)); break;
       case "revealRest": revealRest(); break;
       case "pass": if (st.phase === "round") passControl(); break;
@@ -1600,6 +1656,8 @@ function Host({ db, room, code, initial, onExit }) {
             const r = players[f.answering];
             return s.turn && r?.answer && r.answer.id === s.turn.id && clean(r.answer.text) ? <> Typed: <b className="gold">“{clean(r.answer.text, 40)}”</b></> : null;
           })()}</span>
+{f.deadline && !f.answered && <AnswerClock deadline={f.deadline} now={Date.now} total={answerSec(s)} />}
+          {f.deadline && !f.answered && <Btn kind="blue" big onClick={markAnswered}>✋ Answered</Btn>}
           <Btn big onClick={() => judge(true)}>Correct (+{s.settings.openPts || 10})</Btn>
           <Btn kind="red" big onClick={() => judge(false)}>Wrong</Btn>
         </div>
@@ -1608,6 +1666,8 @@ function Host({ db, room, code, initial, onExit }) {
       controls = (
         <div className="flex gap-3 flex-wrap items-center">
           <span className="note"><b className="gold">{nameOf(s, f.answering)}</b>, {tabletMode(s) ? "say your answer! Tap the matching card." : "say it and type it on your phone. Or tap the matching card."}</span>
+{f.deadline && !f.answered && <AnswerClock deadline={f.deadline} now={Date.now} total={answerSec(s)} />}
+          {f.deadline && !f.answered && <Btn kind="blue" big onClick={markAnswered}>✋ Answered</Btn>}
           <Btn kind="red" big onClick={() => faceAnswer(-1)}>Not on the board</Btn>
         </div>
       );
@@ -1673,6 +1733,12 @@ function Host({ db, room, code, initial, onExit }) {
       {header}
       {syncBanner}
       <StrikeOverlay n={xs?.n} k={xs?.k} />
+      {s.timeup && (
+        <div className="timeup-bar" key={s.timeup.k}>
+          ⏰ Time's up for <b>{s.timeup.name}</b>
+          <button type="button" className="chip chip-on" onClick={undo}>Undo: they answered in time</button>
+        </div>
+      )}
       {buzzFlash && (
         <div className={"buzz-flash " + (buzzFlash.team ? TEAMS[buzzFlash.team].cls : "")} key={buzzFlash.k} aria-live="assertive">
           <div className="buzz-flash-text display">{buzzFlash.who}<br />buzzed first!</div>
@@ -2605,6 +2671,14 @@ function HostTools({ s, act, live, library, saveLibrary, libErr, pin, code, onCl
             </div>
           </div>
           <div className="tool-row">
+            <span className="tool-label">Time to answer after buzzing in</span>
+            <div className="seg">
+              {[5, 7, 10, 15, 0].map((n) => (
+                <button key={n} type="button" className={answerSec(s) === n ? "on" : ""} onClick={() => act.setAnswerSec(n)}>{n ? `${n}s` : "No limit"}</button>
+              ))}
+            </div>
+          </div>
+          <div className="tool-row">
             <span className="tool-label">Typed answers</span>
             <div className="seg">
               <button type="button" className={!s.settings.judgeMode ? "on" : ""} onClick={() => act.setJudgeMode(null)}>I check them when my remote is connected</button>
@@ -2857,6 +2931,7 @@ function Phone({ db, room, code, name, onLeave }) {
             <div className="display outcome-title">{me ? "You buzzed first!" : "Too slow!"}</div>
             <p className="text-xl">{me ? "Say your answer out loud, then type it!" : `${nameOf(s, winner)} got there first. Buzzers locked.`}</p>
             {f.stage === "answer2" && f.answering === pid && <p className="text-xl gold mt-4">Your turn! Say it, then type it.</p>}
+            {f.answering === pid && f.deadline && !f.answered && <AnswerClock deadline={f.deadline} now={hostNow} total={answerSec(s)} />}
             {s.turn?.pids?.includes(pid) && <AnswerBox key={s.turn.id} s={s} rec={rec} send={send} label={s.openQ ? "Type what you said. The host decides." : "Type what you said"} />}
           </div>, { cls: "phone-buzz" }
         );
@@ -3064,13 +3139,16 @@ function Tablet({ db, code, initialTeam, onLeave }) {
     const pressed = recRef.current.buzz?.id === s.buzz?.id;
     const winner = s.buzz?.winner;
     if (winner) {
-      const me = winner === pid;
+      const second = f.stage === "answer2";
+      const myTurn = f.answering === pid;
+      const head = second ? (myTurn ? "Your turn!" : "Missed!") : winner === pid ? "FIRST!" : "Too slow!";
+      const sub = myTurn ? "Say your answer out loud!" : second ? `${teamName(s, teamOf(s, f.answering))} gets a chance` : `${sideName(s, sideOf(s, winner))} buzzed first.`;
       return shell(
-        <div className={"tablet-center tablet-outcome " + (me ? "won" : "lost")}>
-          <h1 className="display tablet-huge">{me ? "FIRST!" : "Too slow!"}</h1>
-          <p className="tablet-sub">{me ? "Say your answer out loud!" : `${sideName(s, sideOf(s, winner))} buzzed first.`}</p>
-          {f.stage === "answer2" && f.answering === pid && <p className="tablet-sub gold">Your turn to answer now!</p>}
-        </div>, me ? "lit" : ""
+        <div className={"tablet-center tablet-outcome " + (myTurn ? "won" : "lost")}>
+          <h1 className="display tablet-huge">{head}</h1>
+          <p className="tablet-sub">{sub}</p>
+          {myTurn && f.deadline && !f.answered && <AnswerClock deadline={f.deadline} now={hostNow} total={answerSec(s)} size="lg" />}
+        </div>, myTurn ? "lit" : ""
       );
     }
     return shell(
@@ -3133,7 +3211,7 @@ function Remote({ db, code, pin, onLeave }) {
   const recRef = useRef({ pid, code, name: "Host remote", remote: true, pin, v: 0, cmd: null });
   const docRef = useMemo(() => db.doc(`rooms/${code}/players/${pid}`), [db, code, pid]);
   const write = useWriter(docRef, () => {});
-  const { state: s, status } = useRoomState(db, code, true);
+  const { state: s, status, hostNow } = useRoomState(db, code, true);
   const players = usePlayers(db, null, code, false);
   const [ask, setAsk] = useState("");
   const [waitedLong, setWaitedLong] = useState(false);
@@ -3242,13 +3320,21 @@ function Remote({ db, code, pin, onLeave }) {
             {typedNow ? <> and typed <b className="gold">“{typedNow}”</b></> : null}
           </p>
         )}
-        {answering && s.openQ && (
+        {answering && f.deadline && !f.answered && (
+          <>
+            <AnswerClock deadline={f.deadline} now={hostNow} total={answerSec(s)} size="lg" />
+            <button type="button" className="btn btn-blue btn-big answered-btn" onClick={() => cmd("answered")}>✋ They answered!</button>
+            <p className="muted text-sm text-center">Or tap the answer below if you already know it.</p>
+          </>
+        )}
+        {answering && (!f.deadline || f.answered) && <p className="remote-status">{s.openQ ? "Right or wrong?" : "Which answer did they give?"}</p>}
+        {answering && s.openQ && (!f.deadline || f.answered) && (
           <div className="remote-two">
             <Btn big onClick={() => cmd("correct")}>Correct</Btn>
             <Btn kind="red" big onClick={() => cmd("strike")}>Wrong</Btn>
           </div>
         )}
-        {answering && !s.openQ && <Btn kind="red" big onClick={() => cmd("strike")}>Not on the board</Btn>}
+        {answering && !s.openQ && (!f.deadline || f.answered) && <Btn kind="red" big onClick={() => cmd("strike")}>✕ Wrong: not on the board</Btn>}
         {s.openQ && f.stage === "ready" && s.note && <Btn kind="ghost" onClick={() => cmd("nobody")}>Nobody got it, move on</Btn>}
       </>
     );
@@ -3295,6 +3381,12 @@ function Remote({ db, code, pin, onLeave }) {
         <div className={"typed small " + s.typed.verdict}>
           {s.typed.name}: “{s.typed.text}” {s.typed.verdict === "hit" ? "✓ matched" : s.typed.verdict === "dup" ? "already up" : s.typed.verdict === "override" ? "you're deciding" : "✕ no match"}
           {s.typed.verdict !== "override" && s.phase !== "roundEnd" && <button type="button" className="chip override" onClick={() => cmd("override")}>Override</button>}
+        </div>
+      )}
+      {s.timeup && (
+        <div className="review timeup-remote">
+          <p className="review-title">⏰ Time ran out for <b>{s.timeup.name}</b></p>
+          <Btn big onClick={() => cmd("undo")}>Undo: they answered in time</Btn>
         </div>
       )}
       <div className="remote-actions">{s.typed?.verdict === "pending" && ["faceoff", "round", "steal"].includes(s.phase) ? null : main}</div>

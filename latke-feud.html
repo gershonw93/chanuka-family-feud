@@ -295,6 +295,16 @@ a.chip { text-decoration: none; display: inline-block; }
 .tablet.lit .tablet-foot { color: #ffffff; }
 .tablet-ok { color: #8ff0a4; font-weight: 700; font-size: 1.1rem; display: flex; align-items: center; gap: 6px; }
 .buzzer-panel { border-color: var(--sky); }
+.answer-clock { --c: var(--gold); width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--c) calc(var(--frac) * 360deg), rgba(255,255,255,.12) 0); flex: none; }
+.answer-clock span { width: 80%; height: 80%; border-radius: 50%; display: grid; place-items: center; background: var(--night); font-family: var(--display); font-size: 2.4rem; color: var(--c); font-variant-numeric: tabular-nums; }
+.answer-clock.lg { width: 150px; height: 150px; margin: 0 auto; }
+.answer-clock.lg span { font-size: 4.4rem; }
+.answer-clock.hurry { --c: #ff4d57; animation: pulse .5s ease-in-out infinite; }
+.tablet.lit .answer-clock span { background: var(--team-dark, #0a1a4a); color: #ffffff; }
+.tablet.lit .answer-clock { --c: #ffffff; }
+.answered-btn { width: 100%; font-size: 1.6rem; padding: 1em; }
+.timeup-bar { position: fixed; top: calc(70px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); z-index: 55; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; background: rgba(0,0,0,.75); border: 2px solid #ff4d57; color: #ffffff; border-radius: 16px; padding: 10px 16px; font-size: 1.2rem; max-width: calc(100% - 32px); }
+.timeup-remote { border-color: #ff4d57; background: rgba(255,77,87,.12); }
 .sent-note { font-weight: 700; font-size: 1.2rem; }
 .stage.open { justify-content: center; gap: clamp(16px, 3vh, 36px); }
 .stage.open .question { font-size: clamp(2.2rem, 4.6vw, 5rem); }
@@ -1267,6 +1277,27 @@ a.chip { text-decoration: none; display: inline-block; }
     }
   }
   var buzzMode = (s) => s.settings.buzzMode || (s.settings.autoOpen ? "instant" : "random");
+  var answerSec = (s) => {
+    var _a;
+    return (_a = s.settings.answerSec) != null ? _a : 7;
+  };
+  var faceAnswering = (s) => s.phase === "faceoff" && s.face && (s.face.stage === "answer1" || s.face.stage === "answer2") && s.face.answering;
+  function syncDeadline(d) {
+    var _a;
+    const f = d.face;
+    if (faceAnswering(d) && answerSec(d) > 0) {
+      const key = f.stage + ":" + f.answering + ":" + (((_a = d.buzz) == null ? void 0 : _a.id) || "");
+      if (f.clockKey !== key) {
+        f.clockKey = key;
+        f.deadline = Date.now() + answerSec(d) * 1e3;
+        f.answered = false;
+      }
+    } else if (f && (f.deadline || f.clockKey)) {
+      delete f.deadline;
+      delete f.clockKey;
+      delete f.answered;
+    }
+  }
   function syncAutoOpen(d) {
     const f = d.face;
     if (d.phase === "faceoff" && f && f.stage === "ready" && f.p1 && f.p2 && buzzMode(d) === "random") {
@@ -1552,6 +1583,18 @@ a.chip { text-decoration: none; display: inline-block; }
   function XMark({ off, className = "" }) {
     return /* @__PURE__ */ React.createElement("svg", { className: "xmark" + (off ? " off" : "") + (className ? " " + className : ""), viewBox: "0 0 100 100", "aria-hidden": "true" }, !off && /* @__PURE__ */ React.createElement("defs", null, /* @__PURE__ */ React.createElement("linearGradient", { id: "lfxg", x1: "0", y1: "0", x2: "0", y2: "1" }, /* @__PURE__ */ React.createElement("stop", { offset: "0", stopColor: "#ff7a7a" }), /* @__PURE__ */ React.createElement("stop", { offset: "0.45", stopColor: "#ee2b33" }), /* @__PURE__ */ React.createElement("stop", { offset: "1", stopColor: "#a80f17" }))), /* @__PURE__ */ React.createElement("path", { d: X_PATH, className: "x-edge" }), /* @__PURE__ */ React.createElement("path", { d: X_PATH, className: "x-fill" }));
   }
+  function AnswerClock({ deadline, now, total, size = "md" }) {
+    const [, force] = useState(0);
+    useEffect(() => {
+      const t = setInterval(() => force((x) => x + 1), 100);
+      return () => clearInterval(t);
+    }, []);
+    if (!deadline) return null;
+    const ms = Math.max(0, deadline - now());
+    const left = Math.ceil(ms / 1e3);
+    const frac = total ? Math.min(1, ms / (total * 1e3)) : 0;
+    return /* @__PURE__ */ React.createElement("div", { className: "answer-clock " + size + (left <= 3 ? " hurry" : ""), style: { "--frac": frac }, role: "timer", "aria-label": `${left} seconds left to answer` }, /* @__PURE__ */ React.createElement("span", null, left));
+  }
   function StrikeOverlay({ n, k }) {
     if (!n) return null;
     return /* @__PURE__ */ React.createElement("div", { className: "strike-overlay", key: k, "aria-live": "assertive", "aria-label": `Strike ${n}` }, Array.from({ length: n }).map((_, i) => /* @__PURE__ */ React.createElement("span", { key: i, className: "strike-x", style: { animationDelay: `${i * 0.07}s` } }, /* @__PURE__ */ React.createElement(XMark, null))));
@@ -1764,7 +1807,9 @@ a.chip { text-decoration: none; display: inline-block; }
     const commit = useCallback((fn, opts = {}) => {
       const prev = sRef.current;
       const next = clone(prev);
+      if (!opts.noUndo) delete next.timeup;
       fn(next);
+      syncDeadline(next);
       syncAutoOpen(next);
       syncTurn(next);
       next.rev = (prev.rev || 0) + 1;
@@ -1786,6 +1831,11 @@ a.chip { text-decoration: none; display: inline-block; }
       next.assign = clone(sRef.current.assign);
       next.remotes = clone(sRef.current.remotes || {});
       next.lastCmd = clone(sRef.current.lastCmd || {});
+      if (faceAnswering(next)) {
+        next.face.answered = true;
+        next.face.deadline = null;
+      }
+      delete next.timeup;
       sRef.current = next;
       setS(next);
       write(next);
@@ -1839,6 +1889,7 @@ a.chip { text-decoration: none; display: inline-block; }
     }, [players]);
     const buzzSeen = useRef({ id: null, first: 0 });
     const doneTurns = useRef(/* @__PURE__ */ new Set());
+    const clockTick = useRef("");
     const lastTick = useRef(0);
     useEffect(() => {
       const iv = setInterval(() => {
@@ -1852,6 +1903,15 @@ a.chip { text-decoration: none; display: inline-block; }
             Sound.tick();
           }
           if (left <= 0) finishSurvey();
+        }
+        if (faceAnswering(st2) && st2.face.deadline && !st2.face.answered) {
+          const leftMs = st2.face.deadline - Date.now();
+          const sec = Math.ceil(leftMs / 1e3);
+          if (leftMs > 0 && sec <= 3 && clockTick.current !== st2.face.clockKey + sec) {
+            clockTick.current = st2.face.clockKey + sec;
+            Sound.tick();
+          }
+          if (leftMs <= 0) timeUp();
         }
         if (st2.phase === "faceoff" && ((_a2 = st2.face) == null ? void 0 : _a2.stage) === "ready" && st2.face.autoAt && Date.now() >= st2.face.autoAt) {
           commit((d) => {
@@ -1975,7 +2035,7 @@ a.chip { text-decoration: none; display: inline-block; }
       }
     };
     const faceAnswer = (idx) => commit((d) => faceAnswerD(d, idx));
-    const judge = (correct) => commit((d) => {
+    const judgeD = (d, correct) => {
       const f = d.face;
       if (!f || !f.answering) return;
       const pid = f.answering;
@@ -1997,7 +2057,22 @@ a.chip { text-decoration: none; display: inline-block; }
         d.buzz = { id: rid(), open: false, winner: null, times: null };
         d.note = "Both missed. Buzz again, or move on.";
       }
+    };
+    const judge = (correct) => commit((d) => judgeD(d, correct));
+    const timeUp = () => commit((d) => {
+      if (!faceAnswering(d) || d.face.answered || !d.face.deadline || Date.now() < d.face.deadline) return;
+      const name = nameOf(d, d.face.answering);
+      if (d.openQ) judgeD(d, false);
+      else faceAnswerD(d, -1);
+      d.timeup = { k: rid(), name };
+      d.note = `Time's up for ${name}!`;
     });
+    const markAnswered = () => commit((d) => {
+      if (faceAnswering(d)) {
+        d.face.answered = true;
+        d.face.deadline = null;
+      }
+    }, { noUndo: true });
     const typedUndo = useRef(null);
     const judgeTyped = (turnId, pid, text) => {
       var _a2;
@@ -2022,6 +2097,10 @@ a.chip { text-decoration: none; display: inline-block; }
       const dup = idx >= 0 && d.board[idx].r;
       if (reviewOn(d)) {
         d.typed = { name: nameOf(d, pid), text: clean(text, 40), verdict: "pending", suggest: dup ? -1 : idx, dupOf: dup ? idx : -1, k: rid() };
+        if (faceAnswering(d)) {
+          d.face.answered = true;
+          d.face.deadline = null;
+        }
         return;
       }
       d.typed = { name: nameOf(d, pid), text: clean(text, 40), verdict: idx < 0 ? "miss" : dup ? "dup" : "hit", k: rid() };
@@ -2206,6 +2285,9 @@ a.chip { text-decoration: none; display: inline-block; }
       setSurveySec: (n) => commit((d) => {
         d.settings.surveySec = n;
       }, { noUndo: true }),
+      setAnswerSec: (n) => commit((d) => {
+        d.settings.answerSec = n;
+      }, { noUndo: true }),
       setOpenPts: (n) => commit((d) => {
         d.settings.openPts = n;
       }, { noUndo: true }),
@@ -2298,6 +2380,9 @@ a.chip { text-decoration: none; display: inline-block; }
           break;
         case "accept":
           acceptPending();
+          break;
+        case "answered":
+          markAnswered();
           break;
         case "reveal":
           revealLate(Number(c.arg));
@@ -2539,9 +2624,9 @@ a.chip { text-decoration: none; display: inline-block; }
         controls = /* @__PURE__ */ React.createElement("div", { className: "flex gap-3 flex-wrap items-center" }, /* @__PURE__ */ React.createElement("span", { className: "note" }, /* @__PURE__ */ React.createElement("b", { className: "gold" }, nameOf(s, f.answering)), ", say your answer!", (() => {
           const r = players[f.answering];
           return s.turn && (r == null ? void 0 : r.answer) && r.answer.id === s.turn.id && clean(r.answer.text) ? /* @__PURE__ */ React.createElement(React.Fragment, null, " Typed: ", /* @__PURE__ */ React.createElement("b", { className: "gold" }, "\u201C", clean(r.answer.text, 40), "\u201D")) : null;
-        })()), /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: () => judge(true) }, "Correct (+", s.settings.openPts || 10, ")"), /* @__PURE__ */ React.createElement(Btn, { kind: "red", big: true, onClick: () => judge(false) }, "Wrong"));
+        })()), f.deadline && !f.answered && /* @__PURE__ */ React.createElement(AnswerClock, { deadline: f.deadline, now: Date.now, total: answerSec(s) }), f.deadline && !f.answered && /* @__PURE__ */ React.createElement(Btn, { kind: "blue", big: true, onClick: markAnswered }, "\u270B Answered"), /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: () => judge(true) }, "Correct (+", s.settings.openPts || 10, ")"), /* @__PURE__ */ React.createElement(Btn, { kind: "red", big: true, onClick: () => judge(false) }, "Wrong"));
       } else {
-        controls = /* @__PURE__ */ React.createElement("div", { className: "flex gap-3 flex-wrap items-center" }, /* @__PURE__ */ React.createElement("span", { className: "note" }, /* @__PURE__ */ React.createElement("b", { className: "gold" }, nameOf(s, f.answering)), ", ", tabletMode(s) ? "say your answer! Tap the matching card." : "say it and type it on your phone. Or tap the matching card."), /* @__PURE__ */ React.createElement(Btn, { kind: "red", big: true, onClick: () => faceAnswer(-1) }, "Not on the board"));
+        controls = /* @__PURE__ */ React.createElement("div", { className: "flex gap-3 flex-wrap items-center" }, /* @__PURE__ */ React.createElement("span", { className: "note" }, /* @__PURE__ */ React.createElement("b", { className: "gold" }, nameOf(s, f.answering)), ", ", tabletMode(s) ? "say your answer! Tap the matching card." : "say it and type it on your phone. Or tap the matching card."), f.deadline && !f.answered && /* @__PURE__ */ React.createElement(AnswerClock, { deadline: f.deadline, now: Date.now, total: answerSec(s) }), f.deadline && !f.answered && /* @__PURE__ */ React.createElement(Btn, { kind: "blue", big: true, onClick: markAnswered }, "\u270B Answered"), /* @__PURE__ */ React.createElement(Btn, { kind: "red", big: true, onClick: () => faceAnswer(-1) }, "Not on the board"));
       }
     } else if (s.phase === "round") {
       status = /* @__PURE__ */ React.createElement("div", { className: "status-big" }, /* @__PURE__ */ React.createElement("span", { className: "gold" }, sideName(s, s.control)), " is guessing", /* @__PURE__ */ React.createElement(Strikes, { n: s.strikes }));
@@ -2556,7 +2641,7 @@ a.chip { text-decoration: none; display: inline-block; }
       return /* @__PURE__ */ React.createElement("div", { className: "screen host final" }, header, /* @__PURE__ */ React.createElement(Confetti, null), /* @__PURE__ */ React.createElement("main", { className: "final-main" }, /* @__PURE__ */ React.createElement("p", { className: "eyebrow" }, "And the winner is\u2026"), /* @__PURE__ */ React.createElement("h1", { className: "display winner" }, winners.map((w) => w.name).join(" & ")), /* @__PURE__ */ React.createElement("p", { className: "status-mid" }, top, " points", winners.length > 1 ? " each. It's a tie!" : ""), /* @__PURE__ */ React.createElement("ol", { className: "final-list" }, st.map((x, i) => /* @__PURE__ */ React.createElement("li", { key: x.side, className: i === 0 || x.score === top ? "top" : "" }, /* @__PURE__ */ React.createElement("span", null, x.name), /* @__PURE__ */ React.createElement("b", null, x.score)))), /* @__PURE__ */ React.createElement("div", { className: "flex gap-3 flex-wrap justify-center" }, /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: playAgain }, "Play again"), /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: onExit }, "Close game"))));
     }
     const showBoard = s.board.length > 0 && (s.phase === "faceoff" || s.phase === "round" || s.phase === "steal" || s.phase === "roundEnd");
-    return /* @__PURE__ */ React.createElement("div", { className: "screen host" }, header, syncBanner, /* @__PURE__ */ React.createElement(StrikeOverlay, { n: xs == null ? void 0 : xs.n, k: xs == null ? void 0 : xs.k }), buzzFlash && /* @__PURE__ */ React.createElement("div", { className: "buzz-flash " + (buzzFlash.team ? TEAMS[buzzFlash.team].cls : ""), key: buzzFlash.k, "aria-live": "assertive" }, /* @__PURE__ */ React.createElement("div", { className: "buzz-flash-text display" }, buzzFlash.who, /* @__PURE__ */ React.createElement("br", null), "buzzed first!")), /* @__PURE__ */ React.createElement("main", { className: "game " + (isTeams ? "teams" : "solo") }, isTeams && /* @__PURE__ */ React.createElement(ScoreBox, { side: "A" }), /* @__PURE__ */ React.createElement("section", { className: "stage" + (s.openQ && s.phase === "faceoff" ? " open" : "") }, s.question && s.phase !== "pick" && /* @__PURE__ */ React.createElement("h1", { className: "question" }, s.question), s.openQ && s.phase === "faceoff" && /* @__PURE__ */ React.createElement("div", { className: "worth" }, "Buzz in and say your answer \xB7 worth ", s.settings.openPts || 10, " points"), showBoard ? /* @__PURE__ */ React.createElement("div", { className: "board-wrap" }, /* @__PURE__ */ React.createElement(Board, { board: s.board, onTap: onTapCard, canTap: canTapBoard, host: true, peek }), s.typed && (s.phase === "faceoff" || s.phase === "round" || s.phase === "steal" || s.phase === "roundEnd") && /* @__PURE__ */ React.createElement("div", { className: "typed " + s.typed.verdict, key: s.typed.k }, s.typed.name, " ", s.typed.verdict === "pending" ? "answered" : "typed", " \u201C", s.typed.text, "\u201D", /* @__PURE__ */ React.createElement("b", null, s.typed.verdict === "pending" ? /* @__PURE__ */ React.createElement("span", { className: "pulse" }, " \u2026 checking") : s.typed.verdict === "hit" ? " \u2713 On the board!" : s.typed.verdict === "dup" ? " Already up there!" : s.typed.verdict === "override" ? " Host is deciding\u2026" : " \u2715 Not on the board"), s.typed.verdict === "pending" && /* @__PURE__ */ React.createElement("span", { className: "pending-btns" }, s.typed.suggest >= 0 && /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip override", onClick: acceptPending }, "\u2713 Accept card ", s.typed.suggest + 1), /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip", onClick: () => commit((d) => playCardD(d, -1)) }, "\u2715 Not on the board")), canOverride && s.typed.verdict !== "pending" && /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip override", onClick: overrideTyped }, "Override"), s.typed.verdict === "override" && /* @__PURE__ */ React.createElement("span", { className: "override-help" }, "Tap the right card, or give a strike.")), /* @__PURE__ */ React.createElement("div", { className: "bank" }, /* @__PURE__ */ React.createElement("span", null, "Round bank"), /* @__PURE__ */ React.createElement("b", null, s.bank))) : s.phase === "pick" || s.phase === "roundEnd" ? /* @__PURE__ */ React.createElement(ScoreTable, { st }) : null, s.phase === "survey" && !((_k = s.survey) == null ? void 0 : _k.empty) && /* @__PURE__ */ React.createElement("div", { className: "hidden-board" }, Array.from({ length: 7 }).map((_, i) => /* @__PURE__ */ React.createElement("span", { key: i, className: "ghost-card" }, "?"))), /* @__PURE__ */ React.createElement("div", { className: "status" }, status)), isTeams ? /* @__PURE__ */ React.createElement(ScoreBox, { side: "B" }) : /* @__PURE__ */ React.createElement("aside", { className: "solo-scores" }, /* @__PURE__ */ React.createElement("h3", { className: "display" }, "Scores"), /* @__PURE__ */ React.createElement("ol", null, st.map((x) => /* @__PURE__ */ React.createElement("li", { key: x.side, className: (s.control === x.side && (s.phase === "round" || s.phase === "steal") ? "in-control " : "") + (s.stealSide === x.side && s.phase === "steal" ? "stealing" : "") }, /* @__PURE__ */ React.createElement("span", null, x.name), /* @__PURE__ */ React.createElement("b", null, x.score)))))), s.phase === "roundEnd" && showBoard && /* @__PURE__ */ React.createElement("div", { className: "round-scores" }, /* @__PURE__ */ React.createElement(ScoreTable, { st, inline: true })), /* @__PURE__ */ React.createElement("footer", { className: "host-controls" }, controls));
+    return /* @__PURE__ */ React.createElement("div", { className: "screen host" }, header, syncBanner, /* @__PURE__ */ React.createElement(StrikeOverlay, { n: xs == null ? void 0 : xs.n, k: xs == null ? void 0 : xs.k }), s.timeup && /* @__PURE__ */ React.createElement("div", { className: "timeup-bar", key: s.timeup.k }, "\u23F0 Time's up for ", /* @__PURE__ */ React.createElement("b", null, s.timeup.name), /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip chip-on", onClick: undo }, "Undo: they answered in time")), buzzFlash && /* @__PURE__ */ React.createElement("div", { className: "buzz-flash " + (buzzFlash.team ? TEAMS[buzzFlash.team].cls : ""), key: buzzFlash.k, "aria-live": "assertive" }, /* @__PURE__ */ React.createElement("div", { className: "buzz-flash-text display" }, buzzFlash.who, /* @__PURE__ */ React.createElement("br", null), "buzzed first!")), /* @__PURE__ */ React.createElement("main", { className: "game " + (isTeams ? "teams" : "solo") }, isTeams && /* @__PURE__ */ React.createElement(ScoreBox, { side: "A" }), /* @__PURE__ */ React.createElement("section", { className: "stage" + (s.openQ && s.phase === "faceoff" ? " open" : "") }, s.question && s.phase !== "pick" && /* @__PURE__ */ React.createElement("h1", { className: "question" }, s.question), s.openQ && s.phase === "faceoff" && /* @__PURE__ */ React.createElement("div", { className: "worth" }, "Buzz in and say your answer \xB7 worth ", s.settings.openPts || 10, " points"), showBoard ? /* @__PURE__ */ React.createElement("div", { className: "board-wrap" }, /* @__PURE__ */ React.createElement(Board, { board: s.board, onTap: onTapCard, canTap: canTapBoard, host: true, peek }), s.typed && (s.phase === "faceoff" || s.phase === "round" || s.phase === "steal" || s.phase === "roundEnd") && /* @__PURE__ */ React.createElement("div", { className: "typed " + s.typed.verdict, key: s.typed.k }, s.typed.name, " ", s.typed.verdict === "pending" ? "answered" : "typed", " \u201C", s.typed.text, "\u201D", /* @__PURE__ */ React.createElement("b", null, s.typed.verdict === "pending" ? /* @__PURE__ */ React.createElement("span", { className: "pulse" }, " \u2026 checking") : s.typed.verdict === "hit" ? " \u2713 On the board!" : s.typed.verdict === "dup" ? " Already up there!" : s.typed.verdict === "override" ? " Host is deciding\u2026" : " \u2715 Not on the board"), s.typed.verdict === "pending" && /* @__PURE__ */ React.createElement("span", { className: "pending-btns" }, s.typed.suggest >= 0 && /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip override", onClick: acceptPending }, "\u2713 Accept card ", s.typed.suggest + 1), /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip", onClick: () => commit((d) => playCardD(d, -1)) }, "\u2715 Not on the board")), canOverride && s.typed.verdict !== "pending" && /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip override", onClick: overrideTyped }, "Override"), s.typed.verdict === "override" && /* @__PURE__ */ React.createElement("span", { className: "override-help" }, "Tap the right card, or give a strike.")), /* @__PURE__ */ React.createElement("div", { className: "bank" }, /* @__PURE__ */ React.createElement("span", null, "Round bank"), /* @__PURE__ */ React.createElement("b", null, s.bank))) : s.phase === "pick" || s.phase === "roundEnd" ? /* @__PURE__ */ React.createElement(ScoreTable, { st }) : null, s.phase === "survey" && !((_k = s.survey) == null ? void 0 : _k.empty) && /* @__PURE__ */ React.createElement("div", { className: "hidden-board" }, Array.from({ length: 7 }).map((_, i) => /* @__PURE__ */ React.createElement("span", { key: i, className: "ghost-card" }, "?"))), /* @__PURE__ */ React.createElement("div", { className: "status" }, status)), isTeams ? /* @__PURE__ */ React.createElement(ScoreBox, { side: "B" }) : /* @__PURE__ */ React.createElement("aside", { className: "solo-scores" }, /* @__PURE__ */ React.createElement("h3", { className: "display" }, "Scores"), /* @__PURE__ */ React.createElement("ol", null, st.map((x) => /* @__PURE__ */ React.createElement("li", { key: x.side, className: (s.control === x.side && (s.phase === "round" || s.phase === "steal") ? "in-control " : "") + (s.stealSide === x.side && s.phase === "steal" ? "stealing" : "") }, /* @__PURE__ */ React.createElement("span", null, x.name), /* @__PURE__ */ React.createElement("b", null, x.score)))))), s.phase === "roundEnd" && showBoard && /* @__PURE__ */ React.createElement("div", { className: "round-scores" }, /* @__PURE__ */ React.createElement(ScoreTable, { st, inline: true })), /* @__PURE__ */ React.createElement("footer", { className: "host-controls" }, controls));
   }
   function sanitizeItems(raw) {
     if (!Array.isArray(raw)) return [];
@@ -3097,7 +3182,7 @@ a.chip { text-decoration: none; display: inline-block; }
       act.playQuestion(choice, mineNoBoard && qMode === "board" ? "open" : qMode);
       setQPick("");
       onClose();
-    }, disabled: !canPlay }, live ? "Switch to it now" : "Play it now"), s.phase === "lobby" && /* @__PURE__ */ React.createElement("span", { className: "muted text-sm" }, "Start the game first."), live && /* @__PURE__ */ React.createElement("span", { className: "muted text-sm" }, "Replaces the current round. Nobody scores for it.")), /* @__PURE__ */ React.createElement("p", { className: "muted text-sm" }, "\u2713 means already played in this game.")), /* @__PURE__ */ React.createElement("section", { className: "tool-sec" }, /* @__PURE__ */ React.createElement("h3", null, "Game settings"), /* @__PURE__ */ React.createElement("div", { className: "tool-row" }, /* @__PURE__ */ React.createElement("span", { className: "tool-label" }, "Rounds"), /* @__PURE__ */ React.createElement("div", { className: "stepper" }, /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => act.setRounds(s.settings.rounds - 1), "aria-label": "Fewer rounds" }, "\u2212"), /* @__PURE__ */ React.createElement("b", null, s.settings.rounds), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => act.setRounds(s.settings.rounds + 1), "aria-label": "More rounds" }, "+"))), /* @__PURE__ */ React.createElement("div", { className: "tool-row" }, /* @__PURE__ */ React.createElement("span", { className: "tool-label" }, "Points for a correct buzz-in answer"), /* @__PURE__ */ React.createElement("div", { className: "seg" }, [5, 10, 20, 50, 100].map((n) => /* @__PURE__ */ React.createElement("button", { key: n, type: "button", className: (s.settings.openPts || 10) === n ? "on" : "", onClick: () => act.setOpenPts(n) }, n)))), /* @__PURE__ */ React.createElement("div", { className: "tool-row" }, /* @__PURE__ */ React.createElement("span", { className: "tool-label" }, "Buzzers open"), /* @__PURE__ */ React.createElement("div", { className: "seg" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: buzzMode(s) === "random" ? "on" : "", onClick: () => act.setBuzzMode("random") }, "By surprise, 6 to 9 seconds after the question"), /* @__PURE__ */ React.createElement("button", { type: "button", className: buzzMode(s) === "tap" ? "on" : "", onClick: () => act.setBuzzMode("tap") }, "When I tap Open buzzers"), /* @__PURE__ */ React.createElement("button", { type: "button", className: buzzMode(s) === "instant" ? "on" : "", onClick: () => act.setBuzzMode("instant") }, "Right away"))), /* @__PURE__ */ React.createElement("div", { className: "tool-row" }, /* @__PURE__ */ React.createElement("span", { className: "tool-label" }, "Typed answers"), /* @__PURE__ */ React.createElement("div", { className: "seg" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: !s.settings.judgeMode ? "on" : "", onClick: () => act.setJudgeMode(null) }, "I check them when my remote is connected"), /* @__PURE__ */ React.createElement("button", { type: "button", className: s.settings.judgeMode === "host" ? "on" : "", onClick: () => act.setJudgeMode("host") }, "Always let me check"), /* @__PURE__ */ React.createElement("button", { type: "button", className: s.settings.judgeMode === "auto" ? "on" : "", onClick: () => act.setJudgeMode("auto") }, "Always check automatically"))), /* @__PURE__ */ React.createElement("div", { className: "tool-row" }, /* @__PURE__ */ React.createElement("span", { className: "tool-label" }, "Survey time"), /* @__PURE__ */ React.createElement("div", { className: "seg" }, [15, 30, 45, 60].map((n) => /* @__PURE__ */ React.createElement("button", { key: n, type: "button", className: (s.settings.surveySec || 30) === n ? "on" : "", onClick: () => act.setSurveySec(n) }, n, "s"))))), s.phase !== "lobby" && ids.length > 0 && /* @__PURE__ */ React.createElement("section", { className: "tool-sec" }, /* @__PURE__ */ React.createElement("h3", null, "Players"), /* @__PURE__ */ React.createElement("ul", { className: "tool-players" }, ids.map((p) => /* @__PURE__ */ React.createElement("li", { key: p }, /* @__PURE__ */ React.createElement("span", { className: "tool-name" }, nameOf(s, p)), isTeams && /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip", onClick: () => act.movePlayer(p) }, "Move to ", teamName(s, teamOf(s, p) === "A" ? "B" : "A")), /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip", onClick: () => act.kick(p) }, "Remove"))))), /* @__PURE__ */ React.createElement("section", { className: "tool-sec" }, /* @__PURE__ */ React.createElement("h3", null, "My questions"), /* @__PURE__ */ React.createElement(QuestionLibrary, { items: library, save: saveLibrary, used: s.usedMine || [], err: libErr }))));
+    }, disabled: !canPlay }, live ? "Switch to it now" : "Play it now"), s.phase === "lobby" && /* @__PURE__ */ React.createElement("span", { className: "muted text-sm" }, "Start the game first."), live && /* @__PURE__ */ React.createElement("span", { className: "muted text-sm" }, "Replaces the current round. Nobody scores for it.")), /* @__PURE__ */ React.createElement("p", { className: "muted text-sm" }, "\u2713 means already played in this game.")), /* @__PURE__ */ React.createElement("section", { className: "tool-sec" }, /* @__PURE__ */ React.createElement("h3", null, "Game settings"), /* @__PURE__ */ React.createElement("div", { className: "tool-row" }, /* @__PURE__ */ React.createElement("span", { className: "tool-label" }, "Rounds"), /* @__PURE__ */ React.createElement("div", { className: "stepper" }, /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => act.setRounds(s.settings.rounds - 1), "aria-label": "Fewer rounds" }, "\u2212"), /* @__PURE__ */ React.createElement("b", null, s.settings.rounds), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => act.setRounds(s.settings.rounds + 1), "aria-label": "More rounds" }, "+"))), /* @__PURE__ */ React.createElement("div", { className: "tool-row" }, /* @__PURE__ */ React.createElement("span", { className: "tool-label" }, "Points for a correct buzz-in answer"), /* @__PURE__ */ React.createElement("div", { className: "seg" }, [5, 10, 20, 50, 100].map((n) => /* @__PURE__ */ React.createElement("button", { key: n, type: "button", className: (s.settings.openPts || 10) === n ? "on" : "", onClick: () => act.setOpenPts(n) }, n)))), /* @__PURE__ */ React.createElement("div", { className: "tool-row" }, /* @__PURE__ */ React.createElement("span", { className: "tool-label" }, "Buzzers open"), /* @__PURE__ */ React.createElement("div", { className: "seg" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: buzzMode(s) === "random" ? "on" : "", onClick: () => act.setBuzzMode("random") }, "By surprise, 6 to 9 seconds after the question"), /* @__PURE__ */ React.createElement("button", { type: "button", className: buzzMode(s) === "tap" ? "on" : "", onClick: () => act.setBuzzMode("tap") }, "When I tap Open buzzers"), /* @__PURE__ */ React.createElement("button", { type: "button", className: buzzMode(s) === "instant" ? "on" : "", onClick: () => act.setBuzzMode("instant") }, "Right away"))), /* @__PURE__ */ React.createElement("div", { className: "tool-row" }, /* @__PURE__ */ React.createElement("span", { className: "tool-label" }, "Time to answer after buzzing in"), /* @__PURE__ */ React.createElement("div", { className: "seg" }, [5, 7, 10, 15, 0].map((n) => /* @__PURE__ */ React.createElement("button", { key: n, type: "button", className: answerSec(s) === n ? "on" : "", onClick: () => act.setAnswerSec(n) }, n ? `${n}s` : "No limit")))), /* @__PURE__ */ React.createElement("div", { className: "tool-row" }, /* @__PURE__ */ React.createElement("span", { className: "tool-label" }, "Typed answers"), /* @__PURE__ */ React.createElement("div", { className: "seg" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: !s.settings.judgeMode ? "on" : "", onClick: () => act.setJudgeMode(null) }, "I check them when my remote is connected"), /* @__PURE__ */ React.createElement("button", { type: "button", className: s.settings.judgeMode === "host" ? "on" : "", onClick: () => act.setJudgeMode("host") }, "Always let me check"), /* @__PURE__ */ React.createElement("button", { type: "button", className: s.settings.judgeMode === "auto" ? "on" : "", onClick: () => act.setJudgeMode("auto") }, "Always check automatically"))), /* @__PURE__ */ React.createElement("div", { className: "tool-row" }, /* @__PURE__ */ React.createElement("span", { className: "tool-label" }, "Survey time"), /* @__PURE__ */ React.createElement("div", { className: "seg" }, [15, 30, 45, 60].map((n) => /* @__PURE__ */ React.createElement("button", { key: n, type: "button", className: (s.settings.surveySec || 30) === n ? "on" : "", onClick: () => act.setSurveySec(n) }, n, "s"))))), s.phase !== "lobby" && ids.length > 0 && /* @__PURE__ */ React.createElement("section", { className: "tool-sec" }, /* @__PURE__ */ React.createElement("h3", null, "Players"), /* @__PURE__ */ React.createElement("ul", { className: "tool-players" }, ids.map((p) => /* @__PURE__ */ React.createElement("li", { key: p }, /* @__PURE__ */ React.createElement("span", { className: "tool-name" }, nameOf(s, p)), isTeams && /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip", onClick: () => act.movePlayer(p) }, "Move to ", teamName(s, teamOf(s, p) === "A" ? "B" : "A")), /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip", onClick: () => act.kick(p) }, "Remove"))))), /* @__PURE__ */ React.createElement("section", { className: "tool-sec" }, /* @__PURE__ */ React.createElement("h3", null, "My questions"), /* @__PURE__ */ React.createElement(QuestionLibrary, { items: library, save: saveLibrary, used: s.usedMine || [], err: libErr }))));
   }
   var blankForm = () => ({ id: null, q: "", rows: Array.from({ length: 7 }, () => ({ t: "", p: "" })) });
   function QuestionLibrary({ items, save, used, err: err2 }) {
@@ -3228,7 +3313,7 @@ a.chip { text-decoration: none; display: inline-block; }
         if (winner) {
           const me = winner === pid;
           return frame(
-            /* @__PURE__ */ React.createElement("div", { className: "buzz-outcome " + (me ? "won" : "lost") }, /* @__PURE__ */ React.createElement("div", { className: "display outcome-title" }, me ? "You buzzed first!" : "Too slow!"), /* @__PURE__ */ React.createElement("p", { className: "text-xl" }, me ? "Say your answer out loud, then type it!" : `${nameOf(s, winner)} got there first. Buzzers locked.`), f.stage === "answer2" && f.answering === pid && /* @__PURE__ */ React.createElement("p", { className: "text-xl gold mt-4" }, "Your turn! Say it, then type it."), ((_k = (_j = s.turn) == null ? void 0 : _j.pids) == null ? void 0 : _k.includes(pid)) && /* @__PURE__ */ React.createElement(AnswerBox, { key: s.turn.id, s, rec, send, label: s.openQ ? "Type what you said. The host decides." : "Type what you said" })),
+            /* @__PURE__ */ React.createElement("div", { className: "buzz-outcome " + (me ? "won" : "lost") }, /* @__PURE__ */ React.createElement("div", { className: "display outcome-title" }, me ? "You buzzed first!" : "Too slow!"), /* @__PURE__ */ React.createElement("p", { className: "text-xl" }, me ? "Say your answer out loud, then type it!" : `${nameOf(s, winner)} got there first. Buzzers locked.`), f.stage === "answer2" && f.answering === pid && /* @__PURE__ */ React.createElement("p", { className: "text-xl gold mt-4" }, "Your turn! Say it, then type it."), f.answering === pid && f.deadline && !f.answered && /* @__PURE__ */ React.createElement(AnswerClock, { deadline: f.deadline, now: hostNow, total: answerSec(s) }), ((_k = (_j = s.turn) == null ? void 0 : _j.pids) == null ? void 0 : _k.includes(pid)) && /* @__PURE__ */ React.createElement(AnswerBox, { key: s.turn.id, s, rec, send, label: s.openQ ? "Type what you said. The host decides." : "Type what you said" })),
             { cls: "phone-buzz" }
           );
         }
@@ -3397,10 +3482,13 @@ a.chip { text-decoration: none; display: inline-block; }
       const pressed = ((_e = recRef.current.buzz) == null ? void 0 : _e.id) === ((_f = s.buzz) == null ? void 0 : _f.id);
       const winner = (_g = s.buzz) == null ? void 0 : _g.winner;
       if (winner) {
-        const me = winner === pid;
+        const second = f.stage === "answer2";
+        const myTurn = f.answering === pid;
+        const head = second ? myTurn ? "Your turn!" : "Missed!" : winner === pid ? "FIRST!" : "Too slow!";
+        const sub = myTurn ? "Say your answer out loud!" : second ? `${teamName(s, teamOf(s, f.answering))} gets a chance` : `${sideName(s, sideOf(s, winner))} buzzed first.`;
         return shell(
-          /* @__PURE__ */ React.createElement("div", { className: "tablet-center tablet-outcome " + (me ? "won" : "lost") }, /* @__PURE__ */ React.createElement("h1", { className: "display tablet-huge" }, me ? "FIRST!" : "Too slow!"), /* @__PURE__ */ React.createElement("p", { className: "tablet-sub" }, me ? "Say your answer out loud!" : `${sideName(s, sideOf(s, winner))} buzzed first.`), f.stage === "answer2" && f.answering === pid && /* @__PURE__ */ React.createElement("p", { className: "tablet-sub gold" }, "Your turn to answer now!")),
-          me ? "lit" : ""
+          /* @__PURE__ */ React.createElement("div", { className: "tablet-center tablet-outcome " + (myTurn ? "won" : "lost") }, /* @__PURE__ */ React.createElement("h1", { className: "display tablet-huge" }, head), /* @__PURE__ */ React.createElement("p", { className: "tablet-sub" }, sub), myTurn && f.deadline && !f.answered && /* @__PURE__ */ React.createElement(AnswerClock, { deadline: f.deadline, now: hostNow, total: answerSec(s), size: "lg" })),
+          myTurn ? "lit" : ""
         );
       }
       return shell(
@@ -3454,7 +3542,7 @@ a.chip { text-decoration: none; display: inline-block; }
     const docRef = useMemo(() => db.doc(`rooms/${code}/players/${pid}`), [db, code, pid]);
     const write = useWriter(docRef, () => {
     });
-    const { state: s, status } = useRoomState(db, code, true);
+    const { state: s, status, hostNow } = useRoomState(db, code, true);
     const players = usePlayers(db, null, code, false);
     const [ask, setAsk] = useState("");
     const [waitedLong, setWaitedLong] = useState(false);
@@ -3508,7 +3596,7 @@ a.chip { text-decoration: none; display: inline-block; }
     } else if (s.phase === "survey") {
       main = /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", { className: "remote-status" }, "Family survey is running"), /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: () => cmd("closeSurvey") }, "Close the survey now"), /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: () => cmd("extend") }, "+15 seconds"));
     } else if (s.phase === "faceoff") {
-      main = /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", { className: "remote-status" }, nameOf(s, f.p1), " vs ", nameOf(s, f.p2)), f.stage === "ready" && f.autoAt && /* @__PURE__ */ React.createElement("p", { className: "pulse text-center" }, "Buzzers open by surprise in a few seconds\u2026"), f.stage === "ready" && /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: () => cmd("open") }, f.autoAt ? "Open now" : "Open buzzers"), f.stage === "open" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", { className: "pulse text-lg text-center" }, "Buzzers open. Waiting\u2026"), /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: () => cmd("reset") }, "Reset buzzers")), answering && /* @__PURE__ */ React.createElement("p", { className: "text-lg text-center" }, /* @__PURE__ */ React.createElement("b", { className: "gold" }, nameOf(s, f.answering)), " is answering", typedNow ? /* @__PURE__ */ React.createElement(React.Fragment, null, " and typed ", /* @__PURE__ */ React.createElement("b", { className: "gold" }, "\u201C", typedNow, "\u201D")) : null), answering && s.openQ && /* @__PURE__ */ React.createElement("div", { className: "remote-two" }, /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: () => cmd("correct") }, "Correct"), /* @__PURE__ */ React.createElement(Btn, { kind: "red", big: true, onClick: () => cmd("strike") }, "Wrong")), answering && !s.openQ && /* @__PURE__ */ React.createElement(Btn, { kind: "red", big: true, onClick: () => cmd("strike") }, "Not on the board"), s.openQ && f.stage === "ready" && s.note && /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: () => cmd("nobody") }, "Nobody got it, move on"));
+      main = /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", { className: "remote-status" }, nameOf(s, f.p1), " vs ", nameOf(s, f.p2)), f.stage === "ready" && f.autoAt && /* @__PURE__ */ React.createElement("p", { className: "pulse text-center" }, "Buzzers open by surprise in a few seconds\u2026"), f.stage === "ready" && /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: () => cmd("open") }, f.autoAt ? "Open now" : "Open buzzers"), f.stage === "open" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", { className: "pulse text-lg text-center" }, "Buzzers open. Waiting\u2026"), /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: () => cmd("reset") }, "Reset buzzers")), answering && /* @__PURE__ */ React.createElement("p", { className: "text-lg text-center" }, /* @__PURE__ */ React.createElement("b", { className: "gold" }, nameOf(s, f.answering)), " is answering", typedNow ? /* @__PURE__ */ React.createElement(React.Fragment, null, " and typed ", /* @__PURE__ */ React.createElement("b", { className: "gold" }, "\u201C", typedNow, "\u201D")) : null), answering && f.deadline && !f.answered && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(AnswerClock, { deadline: f.deadline, now: hostNow, total: answerSec(s), size: "lg" }), /* @__PURE__ */ React.createElement("button", { type: "button", className: "btn btn-blue btn-big answered-btn", onClick: () => cmd("answered") }, "\u270B They answered!"), /* @__PURE__ */ React.createElement("p", { className: "muted text-sm text-center" }, "Or tap the answer below if you already know it.")), answering && (!f.deadline || f.answered) && /* @__PURE__ */ React.createElement("p", { className: "remote-status" }, s.openQ ? "Right or wrong?" : "Which answer did they give?"), answering && s.openQ && (!f.deadline || f.answered) && /* @__PURE__ */ React.createElement("div", { className: "remote-two" }, /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: () => cmd("correct") }, "Correct"), /* @__PURE__ */ React.createElement(Btn, { kind: "red", big: true, onClick: () => cmd("strike") }, "Wrong")), answering && !s.openQ && (!f.deadline || f.answered) && /* @__PURE__ */ React.createElement(Btn, { kind: "red", big: true, onClick: () => cmd("strike") }, "\u2715 Wrong: not on the board"), s.openQ && f.stage === "ready" && s.note && /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: () => cmd("nobody") }, "Nobody got it, move on"));
     } else if (s.phase === "round") {
       main = /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", { className: "remote-status" }, sideName(s, s.control), " is guessing \xB7 ", s.strikes, " ", s.strikes === 1 ? "strike" : "strikes"), /* @__PURE__ */ React.createElement(Btn, { kind: "red", big: true, onClick: () => cmd("strike") }, "Strike"), s.strikes === 0 && s.board.filter((c) => c.r).length <= 1 && /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: () => cmd("pass") }, "Pass to ", sideName(s, otherSide(s, s.control))));
     } else if (s.phase === "steal") {
@@ -3517,7 +3605,7 @@ a.chip { text-decoration: none; display: inline-block; }
       main = /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", { className: "remote-status" }, "Game over! ", (_a = st[0]) == null ? void 0 : _a.name, " wins."), /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: () => cmd("again") }, "Play again"));
     }
     return shell(
-      /* @__PURE__ */ React.createElement(React.Fragment, null, s.question && s.phase !== "pick" && s.phase !== "lobby" && /* @__PURE__ */ React.createElement("p", { className: "remote-q" }, s.question), s.typed && s.typed.verdict === "pending" && ["faceoff", "round", "steal"].includes(s.phase) && /* @__PURE__ */ React.createElement("div", { className: "review" }, /* @__PURE__ */ React.createElement("p", { className: "review-title" }, /* @__PURE__ */ React.createElement("b", null, s.typed.name), " answered"), /* @__PURE__ */ React.createElement("p", { className: "review-text" }, "\u201C", s.typed.text, "\u201D"), /* @__PURE__ */ React.createElement("p", { className: "muted text-sm" }, s.typed.suggest >= 0 ? /* @__PURE__ */ React.createElement(React.Fragment, null, "Looks like ", /* @__PURE__ */ React.createElement("b", null, "#", s.typed.suggest + 1, " ", (_b = s.board[s.typed.suggest]) == null ? void 0 : _b.t)) : s.typed.dupOf >= 0 ? /* @__PURE__ */ React.createElement(React.Fragment, null, "Already on the board (#", s.typed.dupOf + 1, ")") : "No matching answer found"), s.typed.suggest >= 0 && /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: () => cmd("accept") }, "\u2713 Accept: ", (_c = s.board[s.typed.suggest]) == null ? void 0 : _c.t), /* @__PURE__ */ React.createElement(Btn, { kind: "red", big: true, onClick: () => cmd("strike") }, "\u2715 Not on the board"), /* @__PURE__ */ React.createElement("p", { className: "muted text-sm" }, "Or tap the right answer in the key below.")), s.typed && s.typed.verdict !== "pending" && ["faceoff", "round", "steal", "roundEnd"].includes(s.phase) && /* @__PURE__ */ React.createElement("div", { className: "typed small " + s.typed.verdict }, s.typed.name, ": \u201C", s.typed.text, "\u201D ", s.typed.verdict === "hit" ? "\u2713 matched" : s.typed.verdict === "dup" ? "already up" : s.typed.verdict === "override" ? "you're deciding" : "\u2715 no match", s.typed.verdict !== "override" && s.phase !== "roundEnd" && /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip override", onClick: () => cmd("override") }, "Override")), /* @__PURE__ */ React.createElement("div", { className: "remote-actions" }, ((_d = s.typed) == null ? void 0 : _d.verdict) === "pending" && ["faceoff", "round", "steal"].includes(s.phase) ? null : main), s.board.length > 0 && s.phase !== "pick" && /* @__PURE__ */ React.createElement("div", { className: "answer-key" }, /* @__PURE__ */ React.createElement("p", { className: "setting-label" }, "Answer key", canTap ? s.phase === "roundEnd" ? " \xB7 tap to show on TV" : " \xB7 tap to flip" : ""), s.board.map((c, i) => /* @__PURE__ */ React.createElement("button", { key: i, type: "button", className: "key-row" + (c.r ? " done" : ""), disabled: !canTap || c.r, onClick: () => cmd("tap", i) }, /* @__PURE__ */ React.createElement("span", { className: "key-n" }, i + 1), /* @__PURE__ */ React.createElement("span", { className: "key-t" }, c.t), /* @__PURE__ */ React.createElement("b", null, c.p))), s.phase !== "roundEnd" && /* @__PURE__ */ React.createElement("p", { className: "muted text-sm" }, "Bank: ", s.bank)), /* @__PURE__ */ React.createElement("div", { className: "remote-scores" }, st.map((x) => /* @__PURE__ */ React.createElement("span", { key: x.side }, x.name, " ", /* @__PURE__ */ React.createElement("b", null, x.score)))))
+      /* @__PURE__ */ React.createElement(React.Fragment, null, s.question && s.phase !== "pick" && s.phase !== "lobby" && /* @__PURE__ */ React.createElement("p", { className: "remote-q" }, s.question), s.typed && s.typed.verdict === "pending" && ["faceoff", "round", "steal"].includes(s.phase) && /* @__PURE__ */ React.createElement("div", { className: "review" }, /* @__PURE__ */ React.createElement("p", { className: "review-title" }, /* @__PURE__ */ React.createElement("b", null, s.typed.name), " answered"), /* @__PURE__ */ React.createElement("p", { className: "review-text" }, "\u201C", s.typed.text, "\u201D"), /* @__PURE__ */ React.createElement("p", { className: "muted text-sm" }, s.typed.suggest >= 0 ? /* @__PURE__ */ React.createElement(React.Fragment, null, "Looks like ", /* @__PURE__ */ React.createElement("b", null, "#", s.typed.suggest + 1, " ", (_b = s.board[s.typed.suggest]) == null ? void 0 : _b.t)) : s.typed.dupOf >= 0 ? /* @__PURE__ */ React.createElement(React.Fragment, null, "Already on the board (#", s.typed.dupOf + 1, ")") : "No matching answer found"), s.typed.suggest >= 0 && /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: () => cmd("accept") }, "\u2713 Accept: ", (_c = s.board[s.typed.suggest]) == null ? void 0 : _c.t), /* @__PURE__ */ React.createElement(Btn, { kind: "red", big: true, onClick: () => cmd("strike") }, "\u2715 Not on the board"), /* @__PURE__ */ React.createElement("p", { className: "muted text-sm" }, "Or tap the right answer in the key below.")), s.typed && s.typed.verdict !== "pending" && ["faceoff", "round", "steal", "roundEnd"].includes(s.phase) && /* @__PURE__ */ React.createElement("div", { className: "typed small " + s.typed.verdict }, s.typed.name, ": \u201C", s.typed.text, "\u201D ", s.typed.verdict === "hit" ? "\u2713 matched" : s.typed.verdict === "dup" ? "already up" : s.typed.verdict === "override" ? "you're deciding" : "\u2715 no match", s.typed.verdict !== "override" && s.phase !== "roundEnd" && /* @__PURE__ */ React.createElement("button", { type: "button", className: "chip override", onClick: () => cmd("override") }, "Override")), s.timeup && /* @__PURE__ */ React.createElement("div", { className: "review timeup-remote" }, /* @__PURE__ */ React.createElement("p", { className: "review-title" }, "\u23F0 Time ran out for ", /* @__PURE__ */ React.createElement("b", null, s.timeup.name)), /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: () => cmd("undo") }, "Undo: they answered in time")), /* @__PURE__ */ React.createElement("div", { className: "remote-actions" }, ((_d = s.typed) == null ? void 0 : _d.verdict) === "pending" && ["faceoff", "round", "steal"].includes(s.phase) ? null : main), s.board.length > 0 && s.phase !== "pick" && /* @__PURE__ */ React.createElement("div", { className: "answer-key" }, /* @__PURE__ */ React.createElement("p", { className: "setting-label" }, "Answer key", canTap ? s.phase === "roundEnd" ? " \xB7 tap to show on TV" : " \xB7 tap to flip" : ""), s.board.map((c, i) => /* @__PURE__ */ React.createElement("button", { key: i, type: "button", className: "key-row" + (c.r ? " done" : ""), disabled: !canTap || c.r, onClick: () => cmd("tap", i) }, /* @__PURE__ */ React.createElement("span", { className: "key-n" }, i + 1), /* @__PURE__ */ React.createElement("span", { className: "key-t" }, c.t), /* @__PURE__ */ React.createElement("b", null, c.p))), s.phase !== "roundEnd" && /* @__PURE__ */ React.createElement("p", { className: "muted text-sm" }, "Bank: ", s.bank)), /* @__PURE__ */ React.createElement("div", { className: "remote-scores" }, st.map((x) => /* @__PURE__ */ React.createElement("span", { key: x.side }, x.name, " ", /* @__PURE__ */ React.createElement("b", null, x.score)))))
     );
   }
   function SurveyCard({ s, rec, send, hostNow }) {
