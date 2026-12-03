@@ -690,7 +690,22 @@ function QRCode({ text, label }) {
   );
 }
 
+// A button name, drawn like the real button so people know what to tap.
+const UI = ({ children, kind = "gold" }) => <span className={"ui ui-" + kind}>{children}</span>;
+
+function HelpSection({ id, title, sub, children }) {
+  return (
+    <section id={id} className="panel help-card">
+      <h2 className="display help-h">{title}</h2>
+      {sub && <p className="help-sub">{sub}</p>}
+      {children}
+    </section>
+  );
+}
+
 function HowToPlay({ onBack }) {
+  const go = (id) => { try { document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {} };
+  const site = <b className="gold">{SITE}</b>;
   return (
     <div className="screen prep">
       <div className="prep-inner help">
@@ -698,76 +713,119 @@ function HowToPlay({ onBack }) {
           <h1 className="display">How to play</h1>
           <Btn kind="ghost" onClick={onBack}>Back</Btn>
         </div>
-        <p className="prep-lead">Holiday Feud is a family survey game. Two teams face off to guess the most popular answers to questions like "Name something Grandma insists you take home." The board is on the big screen, and the host runs the game.</p>
+        <p className="help-lead">Two teams guess the most popular answers. The board is on the TV. One person is the host.</p>
 
-        <section className="panel">
-          <h2 className="display text-2xl text-[var(--gold)]">What you need</h2>
-          <ul className="help-list">
-            <li><b>A big screen:</b> a TV, projector or laptop that everyone can see. This shows the board.</li>
-            <li><b>The host's phone:</b> the host remote, with the answers and every control.</li>
-            <li><b>Buzzers:</b> either everyone's phones, or two tablets (one per team). Pick one of the two setups below.</li>
-          </ul>
-        </section>
-
-        <div className="help-options">
-          <section className="panel">
-            <p className="eyebrow">Option 1</p>
-            <h2 className="display text-2xl text-[var(--gold)]">Everyone plays on their phone</h2>
-            <p className="muted">Best when most people have a phone.</p>
-            <ol className="help-steps">
-              <li>On the big screen, open <b>{SITE}</b> and tap <b>Host a new game</b>. Under <b>Buzzers</b> keep <b>Everyone's phones</b>.</li>
-              <li>Everyone scans the QR code on the screen (or opens {SITE}), types their name and taps <b>Join</b>.</li>
-              <li>Put people on two teams on the big screen, or let phones pick, then tap <b>Start the game</b>.</li>
-              <li>At each face-off, the two players who are up get a big <b>BUZZ</b> button on their phone. The others watch the score and strikes.</li>
-              <li>Players say their answer out loud and type it. The app matches it to the board, and the host can accept it or change it.</li>
-            </ol>
-          </section>
-          <section className="panel">
-            <p className="eyebrow">Option 2</p>
-            <h2 className="display text-2xl text-[var(--gold)]">Two buzzer tablets</h2>
-            <p className="muted">Best when not everyone has a phone. Nobody else needs one.</p>
-            <ol className="help-steps">
-              <li>On the big screen, open <b>{SITE}</b>, tap <b>Host a new game</b>, and under <b>Buzzers</b> choose <b>Two buzzer tablets</b>.</li>
-              <li>On each tablet, open the site (or scan the QR code), find <b>Team buzzer</b>, type the room code and pick the team. One tablet is red, one is blue.</li>
-              <li>When both tablets show as connected, tap <b>Start the game</b>.</li>
-              <li>At each face-off, one player from each team steps up to their tablet. The first to hit <b>BUZZ</b> wins, and the screen flashes their team color.</li>
-              <li>Answers are said out loud. The host taps the matching answer on the remote.</li>
-            </ol>
-          </section>
+        <p className="help-pick">What do you want to do?</p>
+        <div className="help-nav">
+          <button type="button" onClick={() => go("h-play")}><b>I'm just playing</b><span>Most people</span></button>
+          <button type="button" onClick={() => go("h-phones")}><b>I'm hosting</b><span>Everyone uses their phone</span></button>
+          <button type="button" onClick={() => go("h-tablets")}><b>I'm hosting</b><span>With 2 tablets, no phones needed</span></button>
+          <button type="button" onClick={() => go("h-questions")}><b>Make my own questions</b><span>Do this before the party</span></button>
+          <button type="button" onClick={() => go("h-rules")}><b>The rules</b><span>30-second version</span></button>
+          <button type="button" onClick={() => go("h-help")}><b>Something went wrong</b><span>Quick fixes</span></button>
         </div>
 
-        <section className="panel">
-          <h2 className="display text-2xl text-[var(--gold)]">The host remote</h2>
-          <ol className="help-steps">
-            <li>On the big screen, open <b>⚙ Host tools</b> and tap <b>Show my PIN</b> (turn the screen away first).</li>
-            <li>On your phone, open {SITE}, go to <b>Host remote</b>, and type the room code and PIN.</li>
-            <li>Your phone now shows the answer key and the buttons for the moment: open buzzers, flip an answer, strike, next question, and Undo.</li>
+        <HelpSection id="h-play" title="I'm just playing" sub="You only need your phone. No account, no app.">
+          <ol className="big-steps">
+            <li>Point your phone camera at the <b>QR code on the TV</b> and tap the link.</li>
+            <li>Type your name.</li>
+            <li>Tap <UI>Join</UI>. That's it!</li>
+            <li>When it's your turn, a big <UI kind="red">BUZZ</UI> button shows up. Press it as fast as you can when it lights up.</li>
+            <li>If you were first, <b>say your answer out loud</b>, then type it and tap <UI>Send answer</UI>.</li>
           </ol>
-        </section>
+          <p className="help-note">No QR scanner? Open {site} and type the 4 letters from the TV.</p>
+        </HelpSection>
 
-        <section className="panel">
-          <h2 className="display text-2xl text-[var(--gold)]">How a round works</h2>
-          <ol className="help-steps">
-            <li><b>Face-off.</b> The question appears and the buzzers open by surprise 6 to 9 seconds later. The first to buzz has <b>7 seconds</b> to answer.</li>
-            <li><b>Any answer on the board wins control</b> for that team. If it's wrong, or time runs out, the other team gets one try. If both miss, the buzzers open again.</li>
-            <li><b>The team in control keeps guessing.</b> Every right answer flips a card and adds its points to the bank.</li>
-            <li><b>Three strikes</b> and the other team gets <b>one</b> guess to steal the whole bank. If the steal misses, the bank goes back to the team that had control.</li>
-            <li><b>Clear the board</b> and the team in control keeps the bank. The host then shows any answers nobody found.</li>
-            <li>After the last round, the team with the most points wins.</li>
+        <HelpSection id="h-phones" title="Hosting: everyone uses their phone" sub="You need a TV or laptop that everyone can see, plus your own phone.">
+          <ol className="big-steps">
+            <li>On the TV or laptop, open {site}.</li>
+            <li>Tap <UI kind="blue">Host a new game</UI>. A code and a QR code show up.</li>
+            <li>Tell everyone: <b>"Scan the QR code and type your name."</b> Their names show up on the TV.</li>
+            <li>Split them into two teams. Tap a name to move it to the other team, or tap <UI kind="ghost">Split them evenly</UI>.</li>
+            <li>Connect your phone as the remote. See <button type="button" className="linkish" onClick={() => go("h-remote")}>Your phone as the remote</button> below.</li>
+            <li>Tap <UI>Start the game</UI>.</li>
+            <li>Each round, tap <UI>My next question</UI> (your own) or <UI kind="blue">Ready-made board</UI>.</li>
           </ol>
-        </section>
+        </HelpSection>
 
-        <section className="panel">
-          <h2 className="display text-2xl text-[var(--gold)]">Tips for the host</h2>
+        <HelpSection id="h-tablets" title="Hosting: 2 tablets, no phones needed" sub="One tablet per team works as a big buzzer. Nobody else needs a phone.">
+          <ol className="big-steps">
+            <li>On the TV or laptop, open {site} and tap <UI kind="blue">Host a new game</UI>.</li>
+            <li>Next to <b>Buzzers</b>, tap <UI>Two buzzer tablets</UI>.</li>
+            <li>On the first tablet, open {site} (or scan the QR code). In the <b>Team buzzer</b> box, type the code and tap <UI>Use as a team buzzer</UI>. Then tap the first team. It turns <b className="red-text">red</b>.</li>
+            <li>Do the same on the second tablet and tap the other team. It turns <b className="blue-text">blue</b>.</li>
+            <li>Check the TV: both teams say <b className="ok-text">✓ Buzzer tablet connected</b>.</li>
+            <li>Connect your phone as the remote. See <button type="button" className="linkish" onClick={() => go("h-remote")}>Your phone as the remote</button> below.</li>
+            <li>Tap <UI>Start the game</UI>. At each face-off, one player from each team stands at their tablet. First to buzz wins, and the TV flashes their team's color.</li>
+          </ol>
+          <p className="help-note">Players just say their answers out loud. You tap the right answer on your phone.</p>
+        </HelpSection>
+
+        <HelpSection id="h-remote" title="Your phone as the remote" sub="The remote shows you the answers (nobody else sees them) and every button you need.">
+          <ol className="big-steps">
+            <li>Turn the TV away for a second, so nobody sees your PIN.</li>
+            <li>On the TV, tap <UI>⚙ Host tools</UI>, then <UI>Show my PIN</UI>. You'll see 4 numbers.</li>
+            <li>On your phone, open {site}.</li>
+            <li>Find the <b>Host remote</b> box. Type the 4-letter code and the 4 numbers.</li>
+            <li>Tap <UI kind="ghost">Host remote</UI>. Done! Turn the TV back.</li>
+          </ol>
+          <p className="help-sub"><b>During the game</b>, when someone answers:</p>
           <ul className="help-list">
-            <li><b>Prepare ahead</b> in <b>My games</b>: your own questions and answers, team names and rounds. Log in with your email to keep them.</li>
-            <li><b>Made a mistake?</b> Tap <b>Undo</b>. If time ran out a split second too early, Undo gives the turn back.</li>
-            <li><b>Ready-made questions</b> come in a Family holidays pack and a Hanukkah pack.</li>
-            <li><b>Sound</b> starts after the first tap on the big screen. Check that the top bar says <b>Sound on</b>.</li>
-            <li><b>Use the same Wi-Fi</b> for the big screen, tablets and phones if you can, and keep the tablets plugged in.</li>
+            <li>Tap <UI kind="blue">✋ They answered!</UI> to stop the clock.</li>
+            <li>If it's on the board, tap that answer in your list.</li>
+            <li>If it's not, tap <UI kind="red">✕ Wrong</UI>.</li>
+            <li>Made a mistake? Tap <UI kind="ghost">↶ Undo</UI>.</li>
           </ul>
-        </section>
-        <div><Btn big onClick={onBack}>Got it</Btn></div>
+        </HelpSection>
+
+        <HelpSection id="h-questions" title="Make your own questions" sub="Do this a few days before the party. It saves by itself.">
+          <ol className="big-steps">
+            <li>Open {site} and tap <UI>My games</UI>.</li>
+            <li><b>First time only:</b> tap <UI kind="blue">Create account</UI>. Type your name, email and a password. Tap <UI>Create account</UI>.</li>
+            <li>You'll see a <b>recovery code</b>. <b>Take a screenshot of it.</b> You need it if you forget your password. Then tap <UI>I saved it</UI>.</li>
+            <li>Tap <UI>+ New game</UI>.</li>
+            <li>Give your game a name, like <i>"Thanksgiving at Grandma's"</i>.</li>
+            <li>Type your two team names.</li>
+            <li>In <b>Question</b>, type a question. Example: <i>"Name something Grandpa always says"</i>.</li>
+            <li>In the answer boxes, type the answers. <b>Put the most popular answer first.</b> You need at least 2 and can add up to 7.</li>
+            <li>Leave the points empty. The game fills them in for you.</li>
+            <li>Tap <UI>Save question</UI>. It shows up in the list below.</li>
+            <li>Repeat steps 7 to 10 for every question.</li>
+            <li>Done? Tap <UI kind="ghost">Back</UI>. Your game is saved.</li>
+          </ol>
+          <div className="help-example">
+            <p className="help-sub"><b>Example of one question:</b></p>
+            <p><b>Question:</b> Name something Grandpa always says</p>
+            <p><b>Answer 1:</b> "Back in my day…" <span className="muted">(most people would say this)</span></p>
+            <p><b>Answer 2:</b> "Turn off the lights!"</p>
+            <p><b>Answer 3:</b> "Did you eat?"</p>
+            <p><b>Answer 4:</b> "I'm not tired" <span className="muted">(fewest people)</span></p>
+          </div>
+          <p className="help-sub"><b>On party day:</b> open {site} on the TV, tap <UI>My games</UI>, log in, and tap <UI>Host it</UI> next to your game. Each round, tap <UI>My next question</UI>.</p>
+          <p className="help-note">Want a question where players just buzz in and you decide if they're right? Leave all the answers empty.</p>
+        </HelpSection>
+
+        <HelpSection id="h-rules" title="The rules (30-second version)">
+          <ol className="big-steps">
+            <li><b>Face-off:</b> one player from each team. When the buzzer lights up, the first to buzz answers. They have <b>7 seconds</b>.</li>
+            <li><b>If their answer is on the board,</b> their team plays the round. If not, the other player gets a turn.</li>
+            <li><b>The team that's playing</b> keeps naming answers. Each right answer adds points.</li>
+            <li><b>3 wrong answers (3 X's)</b> and the other team gets <b>one guess</b> to steal all the points.</li>
+            <li><b>Most points after the last round wins!</b></li>
+          </ol>
+        </HelpSection>
+
+        <HelpSection id="h-help" title="Something went wrong?">
+          <ul className="help-fixes">
+            <li><b>Phone says "No game called…"</b><span>Check the 4 letters on the TV. Make sure the TV is on {site} too.</span></li>
+            <li><b>Screen looks stuck or old</b><span>Refresh the page. If you see a gold "Tap to refresh" bar, tap it.</span></li>
+            <li><b>No sound on the TV</b><span>Tap anywhere on the TV once. Check the top says <UI kind="ghost">Sound on</UI>.</span></li>
+            <li><b>Tapped the wrong thing</b><span>Tap <UI kind="ghost">↶ Undo</UI>.</span></li>
+            <li><b>Time ran out but they answered in time</b><span>Tap <UI>Undo: they answered in time</UI> on your remote.</span></li>
+            <li><b>Forgot your password</b><span>Tap <b>Forgot password?</b> and use the recovery code from your screenshot.</span></li>
+          </ul>
+        </HelpSection>
+        <div><Btn big onClick={onBack}>Got it, let's play!</Btn></div>
       </div>
     </div>
   );
