@@ -950,6 +950,7 @@ function Host({ db, room, code, initial, onExit }) {
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [peek, setPeek] = useState(local.get("lf-peek") === "on");
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const setId = useMemo(getSetId, []);
   const [library, saveLibrary, libErr, libLoaded, setup] = useLibrary(db, setId);
   const docRef = useMemo(() => db.doc("rooms/" + code), [db, code]);
@@ -1562,6 +1563,10 @@ function Host({ db, room, code, initial, onExit }) {
       <div className="screen host">
         {header}
         {syncBanner}
+        {helpOpen && ReactDOM.createPortal(
+          <div className="help-overlay" role="dialog" aria-label="How to play"><HowToPlay onBack={() => setHelpOpen(false)} /></div>,
+          document.body
+        )}
         <main className="lobby">
           <section className="lobby-code">
             <p className="eyebrow">{tabletMode(s) ? "Set up the two buzzer tablets. On each one go to" : WEB ? "Grab your phone and go to" : "Grab your phone and open this same claude.ai link"}</p>
@@ -1581,7 +1586,10 @@ function Host({ db, room, code, initial, onExit }) {
               ? <p className="lobby-steps">Tap <b>Team buzzer</b>, type the code and pick the team.</p>
               : <p className="lobby-steps">Tap <b>Join</b>, type the code and your name.</p>}
             {!tabletMode(s) && <p className="muted mt-4">{ids.length} {ids.length === 1 ? "player" : "players"} joined</p>}
-            {WEB && <p className="muted text-sm mt-2">New to the game? See <b>{SITE}/#how-to-play</b></p>}
+            <div className="lobby-help">
+              <Btn kind="blue" onClick={() => setHelpOpen(true)}>How to play</Btn>
+              {WEB && <span className="muted text-sm">or on a phone: <b>{SITE}/#how-to-play</b></span>}
+            </div>
           </section>
           <section className="lobby-side">
             <div className="settings">
