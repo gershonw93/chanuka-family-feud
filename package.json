@@ -19,5 +19,8 @@
   "homepage": "https://github.com/gershonw93/chanuka-family-feud#readme",
   "devDependencies": {
     "esbuild": "^0.24.2"
+  },
+  "dependencies": {
+    "qrcode-generator": "^1.4.4"
   }
 }

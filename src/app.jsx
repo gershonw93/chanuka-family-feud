@@ -2,6 +2,7 @@ import { QUESTIONS, PACKS } from "./questions.js";
 import { rid, makeCode, clean, guessMatches, buildSurveyBoard, bestCard } from "./logic.js";
 import { makeSupabaseDb } from "./supabase-db.js";
 import { Sound } from "./sound.js";
+import qrcode from "qrcode-generator";
 
 const { useState, useEffect, useRef, useMemo, useCallback } = React;
 
@@ -667,10 +668,119 @@ function ErrorScreen({ title, children }) {
 /* Landing                                                             */
 /* ------------------------------------------------------------------ */
 
-function Landing({ db, onHost, onResume, onJoin, onPrep, onRemote, onTablet }) {
-  const [tcode, setTcode] = useState("");
+/* ------------------------------------------------------------------ */
+/* QR code and the How to play page                                    */
+/* ------------------------------------------------------------------ */
+
+function QRCode({ text, label }) {
+  const { n, d } = useMemo(() => {
+    const q = qrcode(0, "M");
+    q.addData(text);
+    q.make();
+    const count = q.getModuleCount();
+    let path = "";
+    for (let r = 0; r < count; r++) for (let c = 0; c < count; c++) if (q.isDark(r, c)) path += `M${c} ${r}h1v1h-1z`;
+    return { n: count, d: path };
+  }, [text]);
+  return (
+    <svg className="qr" viewBox={`-3 -3 ${n + 6} ${n + 6}`} role="img" aria-label={label || "QR code"} shapeRendering="crispEdges">
+      <rect x={-3} y={-3} width={n + 6} height={n + 6} rx={2} fill="#ffffff" />
+      <path d={d} fill="#071338" />
+    </svg>
+  );
+}
+
+function HowToPlay({ onBack }) {
+  return (
+    <div className="screen prep">
+      <div className="prep-inner help">
+        <div className="prep-head">
+          <h1 className="display">How to play</h1>
+          <Btn kind="ghost" onClick={onBack}>Back</Btn>
+        </div>
+        <p className="prep-lead">Holiday Feud is a family survey game. Two teams face off to guess the most popular answers to questions like "Name something Grandma insists you take home." The board is on the big screen, and the host runs the game.</p>
+
+        <section className="panel">
+          <h2 className="display text-2xl text-[var(--gold)]">What you need</h2>
+          <ul className="help-list">
+            <li><b>A big screen:</b> a TV, projector or laptop that everyone can see. This shows the board.</li>
+            <li><b>The host's phone:</b> the host remote, with the answers and every control.</li>
+            <li><b>Buzzers:</b> either everyone's phones, or two tablets (one per team). Pick one of the two setups below.</li>
+          </ul>
+        </section>
+
+        <div className="help-options">
+          <section className="panel">
+            <p className="eyebrow">Option 1</p>
+            <h2 className="display text-2xl text-[var(--gold)]">Everyone plays on their phone</h2>
+            <p className="muted">Best when most people have a phone.</p>
+            <ol className="help-steps">
+              <li>On the big screen, open <b>{SITE}</b> and tap <b>Host a new game</b>. Under <b>Buzzers</b> keep <b>Everyone's phones</b>.</li>
+              <li>Everyone scans the QR code on the screen (or opens {SITE}), types their name and taps <b>Join</b>.</li>
+              <li>Put people on two teams on the big screen, or let phones pick, then tap <b>Start the game</b>.</li>
+              <li>At each face-off, the two players who are up get a big <b>BUZZ</b> button on their phone. The others watch the score and strikes.</li>
+              <li>Players say their answer out loud and type it. The app matches it to the board, and the host can accept it or change it.</li>
+            </ol>
+          </section>
+          <section className="panel">
+            <p className="eyebrow">Option 2</p>
+            <h2 className="display text-2xl text-[var(--gold)]">Two buzzer tablets</h2>
+            <p className="muted">Best when not everyone has a phone. Nobody else needs one.</p>
+            <ol className="help-steps">
+              <li>On the big screen, open <b>{SITE}</b>, tap <b>Host a new game</b>, and under <b>Buzzers</b> choose <b>Two buzzer tablets</b>.</li>
+              <li>On each tablet, open the site (or scan the QR code), find <b>Team buzzer</b>, type the room code and pick the team. One tablet is red, one is blue.</li>
+              <li>When both tablets show as connected, tap <b>Start the game</b>.</li>
+              <li>At each face-off, one player from each team steps up to their tablet. The first to hit <b>BUZZ</b> wins, and the screen flashes their team color.</li>
+              <li>Answers are said out loud. The host taps the matching answer on the remote.</li>
+            </ol>
+          </section>
+        </div>
+
+        <section className="panel">
+          <h2 className="display text-2xl text-[var(--gold)]">The host remote</h2>
+          <ol className="help-steps">
+            <li>On the big screen, open <b>⚙ Host tools</b> and tap <b>Show my PIN</b> (turn the screen away first).</li>
+            <li>On your phone, open {SITE}, go to <b>Host remote</b>, and type the room code and PIN.</li>
+            <li>Your phone now shows the answer key and the buttons for the moment: open buzzers, flip an answer, strike, next question, and Undo.</li>
+          </ol>
+        </section>
+
+        <section className="panel">
+          <h2 className="display text-2xl text-[var(--gold)]">How a round works</h2>
+          <ol className="help-steps">
+            <li><b>Face-off.</b> The question appears and the buzzers open by surprise 6 to 9 seconds later. The first to buzz has <b>7 seconds</b> to answer.</li>
+            <li><b>Any answer on the board wins control</b> for that team. If it's wrong, or time runs out, the other team gets one try. If both miss, the buzzers open again.</li>
+            <li><b>The team in control keeps guessing.</b> Every right answer flips a card and adds its points to the bank.</li>
+            <li><b>Three strikes</b> and the other team gets <b>one</b> guess to steal the whole bank. If the steal misses, the bank goes back to the team that had control.</li>
+            <li><b>Clear the board</b> and the team in control keeps the bank. The host then shows any answers nobody found.</li>
+            <li>After the last round, the team with the most points wins.</li>
+          </ol>
+        </section>
+
+        <section className="panel">
+          <h2 className="display text-2xl text-[var(--gold)]">Tips for the host</h2>
+          <ul className="help-list">
+            <li><b>Prepare ahead</b> in <b>My games</b>: your own questions and answers, team names and rounds. Log in with your email to keep them.</li>
+            <li><b>Made a mistake?</b> Tap <b>Undo</b>. If time ran out a split second too early, Undo gives the turn back.</li>
+            <li><b>Ready-made questions</b> come in a Family holidays pack and a Hanukkah pack.</li>
+            <li><b>Sound</b> starts after the first tap on the big screen. Check that the top bar says <b>Sound on</b>.</li>
+            <li><b>Use the same Wi-Fi</b> for the big screen, tablets and phones if you can, and keep the tablets plugged in.</li>
+          </ul>
+        </section>
+        <div><Btn big onClick={onBack}>Got it</Btn></div>
+      </div>
+    </div>
+  );
+}
+
+function Landing({ db, onHost, onResume, onJoin, onPrep, onRemote, onTablet, onHelp }) {
+  const scanned = (location.hash || "").replace("#", "").toUpperCase();
+  const [tcode, setTcode] = useState(/^[A-Z]{4}$/.test(scanned) ? scanned : "");
+  useEffect(() => {
+    if (/^[A-Z]{4}$/.test(scanned)) setTimeout(() => document.getElementById("join-name")?.focus(), 300);
+  }, []);
   const [terr, setTerr] = useState("");
-  const [rcode, setRcode] = useState("");
+  const [rcode, setRcode] = useState(() => { const h = (location.hash || "").replace("#", "").toUpperCase(); return /^[A-Z]{4}$/.test(h) ? h : ""; });
   const [rpin, setRpin] = useState("");
   const [rerr, setRerr] = useState("");
   const hashCode = (location.hash || "").replace("#", "").toUpperCase();
@@ -700,6 +810,7 @@ function Landing({ db, onHost, onResume, onJoin, onPrep, onRemote, onTablet }) {
           <div className="flex flex-wrap gap-2 justify-center mt-3">
             <a className="chip" href="#join-panel" onClick={(e) => { e.preventDefault(); document.getElementById("join-code")?.focus(); }}>I'm a player</a>
             <a className="chip chip-on" href="#remote" onClick={(e) => { e.preventDefault(); document.getElementById("remote")?.scrollIntoView({ behavior: "smooth" }); setTimeout(() => document.getElementById("remote-code")?.focus(), 400); }}>I'm the host: phone remote</a>
+            <a className="chip" href="#how-to-play" onClick={(e) => { e.preventDefault(); onHelp(); }}>How to play</a>
           </div>
           {!WEB && (
             <p className="site-note">
@@ -1397,13 +1508,22 @@ function Host({ db, room, code, initial, onExit }) {
           <section className="lobby-code">
             <p className="eyebrow">{tabletMode(s) ? "Set up the two buzzer tablets. On each one go to" : WEB ? "Grab your phone and go to" : "Grab your phone and open this same claude.ai link"}</p>
             {WEB && <p className="join-url">{SITE}</p>}
-            <div className="big-code" aria-label={`Room code ${code.split("").join(" ")}`}>
-              {code.split("").map((ch, i) => <span key={i} style={{ animationDelay: `${i * 0.12}s` }}>{ch}</span>)}
+            <div className="join-row">
+              <div className="big-code" aria-label={`Room code ${code.split("").join(" ")}`}>
+                {code.split("").map((ch, i) => <span key={i} style={{ animationDelay: `${i * 0.12}s` }}>{ch}</span>)}
+              </div>
+              {WEB && (
+                <div className="qr-box">
+                  <QRCode text={`https://${SITE}/#${code}`} label={`QR code to join game ${code}`} />
+                  <span>Scan to join</span>
+                </div>
+              )}
             </div>
             {tabletMode(s)
               ? <p className="lobby-steps">Tap <b>Team buzzer</b>, type the code and pick the team.</p>
               : <p className="lobby-steps">Tap <b>Join</b>, type the code and your name.</p>}
             {!tabletMode(s) && <p className="muted mt-4">{ids.length} {ids.length === 1 ? "player" : "players"} joined</p>}
+            {WEB && <p className="muted text-sm mt-2">New to the game? See <b>{SITE}/#how-to-play</b></p>}
           </section>
           <section className="lobby-side">
             <div className="settings">
@@ -3528,6 +3648,20 @@ function AppMain() {
   const [mode, setMode] = useState(() => {
     const m = (location.hash || "").match(/^#game-(s[a-z0-9]{8,16})$/);
     if (m) return { kind: "shared", setId: m[1] };
+    if (location.hash === "#how-to-play") return { kind: "help" };
+    // A scanned QR code (#ABCD) for a different game wins over a saved one.
+    const scanned = (location.hash || "").replace("#", "").toUpperCase();
+    if (/^[A-Z]{4}$/.test(scanned)) {
+      try {
+        const tb = JSON.parse(local.get("lf-tablet") || "null");
+        if (tb && tb.code === scanned) return { kind: "tablet", code: tb.code, team: tb.team };
+        const p = JSON.parse(local.get("lf-player") || "null");
+        if (p && p.code === scanned && p.name) return { kind: "phone", code: p.code, name: p.name };
+      } catch (e) {}
+      local.del("lf-tablet");
+      local.del("lf-player");
+      return { kind: "landing" };
+    }
     try {
       const tb = JSON.parse(local.get("lf-tablet") || "null");
       if (tb && /^[A-Z]{4}$/.test(tb.code)) return { kind: "tablet", code: tb.code, team: tb.team };
@@ -3544,12 +3678,13 @@ function AppMain() {
     const onHash = () => {
       const m = (location.hash || "").match(/^#game-(s[a-z0-9]{8,16})$/);
       if (m) setMode({ kind: "shared", setId: m[1] });
+      if (location.hash === "#how-to-play") setMode({ kind: "help" });
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
-  if (caps.loading) return <div className="screen center"><p className="pulse text-2xl">Lighting the candles…</p></div>;
+  if (caps.loading) return <div className="screen center"><p className="pulse text-2xl">Getting the game ready…</p></div>;
   if (!caps.db) {
     return (
       <ErrorScreen title="Shared storage isn't available">
@@ -3585,6 +3720,9 @@ function AppMain() {
   if (busy) return <div className="screen center"><p className="pulse text-2xl">{busy}</p></div>;
   if (mode.kind === "host") return <Host db={db} room={room} code={mode.code} initial={mode.initial} onExit={() => { local.del("lf-host-code"); setMode({ kind: "landing" }); }} />;
   if (mode.kind === "phone") return <Phone db={db} room={room} code={mode.code} name={mode.name} onLeave={() => setMode({ kind: "landing" })} />;
+  if (mode.kind === "help") {
+    return <HowToPlay onBack={() => { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} setMode({ kind: "landing" }); }} />;
+  }
   if (mode.kind === "tablet") return <Tablet db={db} code={mode.code} initialTeam={mode.team} onLeave={() => { local.del("lf-tablet"); setMode({ kind: "landing" }); }} />;
   if (mode.kind === "remote") return <Remote db={db} code={mode.code} pin={mode.pin} onLeave={() => { local.del("lf-remote"); setMode({ kind: "landing" }); }} />;
   if (mode.kind === "shared") {
@@ -3595,7 +3733,7 @@ function AppMain() {
   const hostSet = (id) => { if (id) local.set("lf-set", id); host(null); };
   if (mode.kind === "games") return <MyGames db={db} account={account} onBack={() => setMode({ kind: "landing" })} onEdit={openPrep} onHost={hostSet} />;
   if (mode.kind === "prep") return <Prep key={mode.setId || "device"} db={db} account={account} initialSetId={mode.setId} onBack={() => setMode({ kind: account.acct ? "games" : "landing" })} onHost={() => host(null)} />;
-  return <Landing db={db} onHost={() => host(null)} onResume={(c) => host(c)} onPrep={() => setMode({ kind: "games" })} onTablet={(code) => { local.set("lf-tablet", JSON.stringify({ code })); setMode({ kind: "tablet", code }); }} onRemote={(code, pin) => { local.set("lf-remote", JSON.stringify({ code, pin })); setMode({ kind: "remote", code, pin }); }} onJoin={(code, name) => setMode({ kind: "phone", code, name })} />;
+  return <Landing db={db} onHost={() => host(null)} onResume={(c) => host(c)} onPrep={() => setMode({ kind: "games" })} onHelp={() => { try { history.replaceState(null, "", "#how-to-play"); } catch (e) {} setMode({ kind: "help" }); }} onTablet={(code) => { local.set("lf-tablet", JSON.stringify({ code })); setMode({ kind: "tablet", code }); }} onRemote={(code, pin) => { local.set("lf-remote", JSON.stringify({ code, pin })); setMode({ kind: "remote", code, pin }); }} onJoin={(code, name) => setMode({ kind: "phone", code, name })} />;
 }
 
 ReactDOM.createRoot(document.getElementById("root")).render(<App />);
