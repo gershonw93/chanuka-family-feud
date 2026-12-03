@@ -713,7 +713,7 @@ function HowToPlay({ onBack }) {
           <h1 className="display">How to play</h1>
           <Btn kind="ghost" onClick={onBack}>Back</Btn>
         </div>
-        <p className="help-lead">Two teams guess the most popular answers. The board is on the TV. One person is the host.</p>
+        <p className="help-lead">Two teams guess the most popular answers. The board is on the main screen (a projector, TV or laptop everyone can see). One person is the host.</p>
 
         <p className="help-pick">What do you want to do?</p>
         <div className="help-nav">
@@ -727,20 +727,20 @@ function HowToPlay({ onBack }) {
 
         <HelpSection id="h-play" title="I'm just playing" sub="You only need your phone. No account, no app.">
           <ol className="big-steps">
-            <li>Point your phone camera at the <b>QR code on the TV</b> and tap the link.</li>
+            <li>Point your phone camera at the <b>QR code on the main screen</b> and tap the link.</li>
             <li>Type your name.</li>
             <li>Tap <UI>Join</UI>. That's it!</li>
             <li>When it's your turn, a big <UI kind="red">BUZZ</UI> button shows up. Press it as fast as you can when it lights up.</li>
             <li>If you were first, <b>say your answer out loud</b>, then type it and tap <UI>Send answer</UI>.</li>
           </ol>
-          <p className="help-note">No QR scanner? Open {site} and type the 4 letters from the TV.</p>
+          <p className="help-note">No QR scanner? Open {site} and type the 4 letters from the main screen.</p>
         </HelpSection>
 
-        <HelpSection id="h-phones" title="Hosting: everyone uses their phone" sub="You need a TV or laptop that everyone can see, plus your own phone.">
+        <HelpSection id="h-phones" title="Hosting: everyone uses their phone" sub="You need a main screen or projector that everyone can see, plus your own phone.">
           <ol className="big-steps">
-            <li>On the TV or laptop, open {site}.</li>
+            <li>On the main screen or projector, open {site}.</li>
             <li>Tap <UI kind="blue">Host a new game</UI>. A code and a QR code show up.</li>
-            <li>Tell everyone: <b>"Scan the QR code and type your name."</b> Their names show up on the TV.</li>
+            <li>Tell everyone: <b>"Scan the QR code and type your name."</b> Their names show up on the main screen.</li>
             <li>Split them into two teams. Tap a name to move it to the other team, or tap <UI kind="ghost">Split them evenly</UI>.</li>
             <li>Connect your phone as the remote. See <button type="button" className="linkish" onClick={() => go("h-remote")}>Your phone as the remote</button> below.</li>
             <li>Tap <UI>Start the game</UI>.</li>
@@ -750,24 +750,24 @@ function HowToPlay({ onBack }) {
 
         <HelpSection id="h-tablets" title="Hosting: 2 tablets, no phones needed" sub="One tablet per team works as a big buzzer. Nobody else needs a phone.">
           <ol className="big-steps">
-            <li>On the TV or laptop, open {site} and tap <UI kind="blue">Host a new game</UI>.</li>
+            <li>On the main screen or projector, open {site} and tap <UI kind="blue">Host a new game</UI>.</li>
             <li>Next to <b>Buzzers</b>, tap <UI>Two buzzer tablets</UI>.</li>
             <li>On the first tablet, open {site} (or scan the QR code). In the <b>Team buzzer</b> box, type the code and tap <UI>Use as a team buzzer</UI>. Then tap the first team. It turns <b className="red-text">red</b>.</li>
             <li>Do the same on the second tablet and tap the other team. It turns <b className="blue-text">blue</b>.</li>
-            <li>Check the TV: both teams say <b className="ok-text">✓ Buzzer tablet connected</b>.</li>
+            <li>Check the main screen: both teams say <b className="ok-text">✓ Buzzer tablet connected</b>.</li>
             <li>Connect your phone as the remote. See <button type="button" className="linkish" onClick={() => go("h-remote")}>Your phone as the remote</button> below.</li>
-            <li>Tap <UI>Start the game</UI>. At each face-off, one player from each team stands at their tablet. First to buzz wins, and the TV flashes their team's color.</li>
+            <li>Tap <UI>Start the game</UI>. At each face-off, one player from each team stands at their tablet. First to buzz wins, and the main screen flashes their team's color.</li>
           </ol>
           <p className="help-note">Players just say their answers out loud. You tap the right answer on your phone.</p>
         </HelpSection>
 
         <HelpSection id="h-remote" title="Your phone as the remote" sub="The remote shows you the answers (nobody else sees them) and every button you need.">
           <ol className="big-steps">
-            <li>Turn the TV away for a second, so nobody sees your PIN.</li>
-            <li>On the TV, tap <UI>⚙ Host tools</UI>, then <UI>Show my PIN</UI>. You'll see 4 numbers.</li>
+            <li>Turn the main screen away (or cover the projector) for a second, so nobody sees your PIN.</li>
+            <li>On the main screen, tap <UI>⚙ Host tools</UI>, then <UI>Show my PIN</UI>. You'll see 4 numbers.</li>
             <li>On your phone, open {site}.</li>
             <li>Find the <b>Host remote</b> box. Type the 4-letter code and the 4 numbers.</li>
-            <li>Tap <UI kind="ghost">Host remote</UI>. Done! Turn the TV back.</li>
+            <li>Tap <UI kind="ghost">Host remote</UI>. Done! Show the main screen again.</li>
           </ol>
           <p className="help-sub"><b>During the game</b>, when someone answers:</p>
           <ul className="help-list">
@@ -801,7 +801,7 @@ function HowToPlay({ onBack }) {
             <p><b>Answer 3:</b> "Did you eat?"</p>
             <p><b>Answer 4:</b> "I'm not tired" <span className="muted">(fewest people)</span></p>
           </div>
-          <p className="help-sub"><b>On party day:</b> open {site} on the TV, tap <UI>My games</UI>, log in, and tap <UI>Host it</UI> next to your game. Each round, tap <UI>My next question</UI>.</p>
+          <p className="help-sub"><b>On party day:</b> open {site} on the main screen, tap <UI>My games</UI>, log in, and tap <UI>Host it</UI> next to your game. Each round, tap <UI>My next question</UI>.</p>
           <p className="help-note">Want a question where players just buzz in and you decide if they're right? Leave all the answers empty.</p>
         </HelpSection>
 
@@ -817,9 +817,9 @@ function HowToPlay({ onBack }) {
 
         <HelpSection id="h-help" title="Something went wrong?">
           <ul className="help-fixes">
-            <li><b>Phone says "No game called…"</b><span>Check the 4 letters on the TV. Make sure the TV is on {site} too.</span></li>
+            <li><b>Phone says "No game called…"</b><span>Check the 4 letters on the main screen. Make sure the main screen is on {site} too.</span></li>
             <li><b>Screen looks stuck or old</b><span>Refresh the page. If you see a gold "Tap to refresh" bar, tap it.</span></li>
-            <li><b>No sound on the TV</b><span>Tap anywhere on the TV once. Check the top says <UI kind="ghost">Sound on</UI>.</span></li>
+            <li><b>No sound on the main screen</b><span>Tap anywhere on the main screen once. Check the top says <UI kind="ghost">Sound on</UI>.</span></li>
             <li><b>Tapped the wrong thing</b><span>Tap <UI kind="ghost">↶ Undo</UI>.</span></li>
             <li><b>Time ran out but they answered in time</b><span>Tap <UI>Undo: they answered in time</UI> on your remote.</span></li>
             <li><b>Forgot your password</b><span>Tap <b>Forgot password?</b> and use the recovery code from your screenshot.</span></li>
@@ -852,7 +852,7 @@ function Landing({ db, onHost, onResume, onJoin, onPrep, onRemote, onTablet, onH
     e.preventDefault();
     const c = code.trim().toUpperCase();
     const n = clean(name, 20);
-    if (!/^[A-Z]{4}$/.test(c)) { setErr("The room code is the 4 letters on the TV screen."); return; }
+    if (!/^[A-Z]{4}$/.test(c)) { setErr("The room code is the 4 letters on the main screen."); return; }
     if (!n) { setErr("Type your name so everyone knows who buzzed."); return; }
     local.set("lf-name", n);
     onJoin(c, n);
@@ -872,7 +872,7 @@ function Landing({ db, onHost, onResume, onJoin, onPrep, onRemote, onTablet, onH
           </div>
           {!WEB && (
             <p className="site-note">
-              Party night: the TV and every phone should open <b>https://{SITE}</b>. Games hosted here on claude.ai can only be joined from this claude.ai link.
+              Party night: the main screen and every phone should open <b>https://{SITE}</b>. Games hosted here on claude.ai can only be joined from this claude.ai link.
             </p>
           )}
         </div>
@@ -894,7 +894,7 @@ function Landing({ db, onHost, onResume, onJoin, onPrep, onRemote, onTablet, onH
 
         <div className="panel host-panel">
           <h2 className="display text-3xl text-white">Host on the big screen</h2>
-          <p className="muted">Open this on the TV or laptop everyone can see. You'll get a room code for the phones. Prepare games ahead in <b>My games</b>.</p>
+          <p className="muted">Open this on the main screen or projector everyone can see. You'll get a room code for the phones. Prepare games ahead in <b>My games</b>.</p>
           <div className="flex flex-wrap gap-3">
             <Btn kind="blue" big onClick={onHost}>Host a new game</Btn>
             <Btn kind="gold" onClick={onPrep}>My games</Btn>
@@ -904,7 +904,7 @@ function Landing({ db, onHost, onResume, onJoin, onPrep, onRemote, onTablet, onH
           <form id="buzzer" className="panel remote-panel buzzer-panel" onSubmit={(e) => {
             e.preventDefault();
             const c = tcode.trim().toUpperCase();
-            if (!/^[A-Z]{4}$/.test(c)) { setTerr("Type the 4-letter room code from the TV."); return; }
+            if (!/^[A-Z]{4}$/.test(c)) { setTerr("Type the 4-letter room code from the main screen."); return; }
             onTablet(c);
           }}>
             <h2 className="display text-3xl text-[var(--gold)]">Team buzzer</h2>
@@ -918,11 +918,11 @@ function Landing({ db, onHost, onResume, onJoin, onPrep, onRemote, onTablet, onH
           <form id="remote" className="panel remote-panel" onSubmit={(e) => {
             e.preventDefault();
             const c = rcode.trim().toUpperCase();
-            if (!/^[A-Z]{4}$/.test(c) || !/^\d{4}$/.test(rpin.trim())) { setRerr("Type the 4-letter room code and the 4-digit PIN from Host tools on the TV."); return; }
+            if (!/^[A-Z]{4}$/.test(c) || !/^\d{4}$/.test(rpin.trim())) { setRerr("Type the 4-letter room code and the 4-digit PIN from Host tools on the main screen."); return; }
             onRemote(c, rpin.trim());
           }}>
             <h2 className="display text-3xl text-[var(--gold)]">Host remote</h2>
-            <p className="muted">For the host only: see the answers and run the game from your phone. Get the PIN from ⚙ Host tools on the TV.</p>
+            <p className="muted">For the host only: see the answers and run the game from your phone. Get the PIN from ⚙ Host tools on the main screen.</p>
             <div className="flex flex-wrap gap-2">
               <input id="remote-code" className="input remote-in" value={rcode} onChange={(e) => setRcode(e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4))} placeholder="Code" autoComplete="off" aria-label="Room code" />
               <input id="remote-pin" className="input remote-in" value={rpin} inputMode="numeric" onChange={(e) => setRpin(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))} placeholder="PIN" autoComplete="off" aria-label="Host PIN" />
@@ -2658,7 +2658,7 @@ function Prep({ db, onBack, onHost, account, initialSetId }) {
         </section>
         <section className="panel">
           <h2 className="display text-2xl text-[var(--gold)]">Share with friends</h2>
-          <p>Send this link to a friend who wants to host their own game with your questions. They get their own copy, so their changes never touch yours. Friends who only play in your game don't need it: they join with the room code on your TV.</p>
+          <p>Send this link to a friend who wants to host their own game with your questions. They get their own copy, so their changes never touch yours. Friends who only play in your game don't need it: they join with the room code on your main screen.</p>
           <div className="flex flex-wrap gap-2">
             <input id="share-link" ref={shareRef} className="input flex-1 min-w-[14rem] share-in" readOnly value={shareLink(setId)} onFocus={(e) => e.target.select()} />
             <button type="button" className="btn btn-gold" onClick={() => copyText(shareLink(setId), shareRef.current, setShareMsg)}>Copy link</button>
@@ -2725,7 +2725,7 @@ function HostTools({ s, act, live, library, saveLibrary, libErr, pin, code, onCl
           <div className="tool-row">
             {showPin
               ? <><span className="pin">{pin}</span><button type="button" className="chip" onClick={() => setShowPin(false)}>Hide PIN</button></>
-              : <button type="button" className="chip chip-on" onClick={() => setShowPin(true)}>Show my PIN (turn the TV away)</button>}
+              : <button type="button" className="chip chip-on" onClick={() => setShowPin(true)}>Show my PIN (turn the main screen away)</button>}
             {Object.keys(s.remotes || {}).length > 0 && <span className="flash">✓ Remote connected</span>}
           </div>
         </section>
@@ -3060,8 +3060,8 @@ function Phone({ db, room, code, name, onLeave }) {
 
   if (!s) {
     if (status === "missing") return frame(
-      <div className="phone-card"><h2 className="display text-3xl">No game called {code}</h2><p>Check the code on the TV and try again.</p>
-        <p className="muted">{WEB ? `The TV has to host the game on ${SITE} too.` : `The TV has to host the game on this same claude.ai link. For the party, everyone should use ${SITE}.`}</p><Btn onClick={onLeave}>Back</Btn></div>
+      <div className="phone-card"><h2 className="display text-3xl">No game called {code}</h2><p>Check the code on the main screen and try again.</p>
+        <p className="muted">{WEB ? `The main screen has to host the game on ${SITE} too.` : `The main screen has to host the game on this same claude.ai link. For the party, everyone should use ${SITE}.`}</p><Btn onClick={onLeave}>Back</Btn></div>
     );
     return frame(<div className="phone-card"><p className="pulse text-xl">{status === "slow" ? "Still connecting to the game… check your connection." : "Connecting to the game…"}</p></div>);
   }
@@ -3293,7 +3293,7 @@ function Tablet({ db, code, initialTeam, onLeave }) {
     return shell(
       <div className="tablet-center">
         {status === "missing"
-          ? <><h1 className="display tablet-big">No game called {code}</h1><p className="tablet-sub">Check the code on the TV.</p><Btn big onClick={onLeave}>Back</Btn></>
+          ? <><h1 className="display tablet-big">No game called {code}</h1><p className="tablet-sub">Check the code on the main screen.</p><Btn big onClick={onLeave}>Back</Btn></>
           : <p className="pulse tablet-sub">{status === "slow" ? "Still connecting… check the Wi-Fi." : "Connecting to the game…"}</p>}
       </div>
     );
@@ -3429,7 +3429,7 @@ function Remote({ db, code, pin, onLeave }) {
   if (!s) {
     return shell(
       <div className="phone-card">
-        <p className="pulse text-xl">{status === "missing" ? `No game called ${code}. Check the code on the TV.` : "Connecting…"}</p>
+        <p className="pulse text-xl">{status === "missing" ? `No game called ${code}. Check the code on the main screen.` : "Connecting…"}</p>
         {status === "missing" && <Btn onClick={onLeave}>Back</Btn>}
       </div>
     );
@@ -3437,8 +3437,8 @@ function Remote({ db, code, pin, onLeave }) {
   if (!(s.remotes || {})[pid]) {
     return shell(
       <div className="phone-card">
-        <p className="pulse text-xl">Connecting to the TV…</p>
-        {waitedLong && <p>Still waiting. Check the PIN in Host tools on the TV, and that the TV has game {code} open.</p>}
+        <p className="pulse text-xl">Connecting to the main screen…</p>
+        {waitedLong && <p>Still waiting. Check the PIN in Host tools on the main screen, and that the main screen has game {code} open.</p>}
         {waitedLong && <Btn kind="ghost" onClick={onLeave}>Try a different PIN</Btn>}
       </div>
     );
@@ -3578,7 +3578,7 @@ function Remote({ db, code, pin, onLeave }) {
       <div className="remote-actions">{s.typed?.verdict === "pending" && ["faceoff", "round", "steal"].includes(s.phase) ? null : main}</div>
       {s.board.length > 0 && s.phase !== "pick" && (
         <div className="answer-key">
-          <p className="setting-label">Answer key{canTap ? (s.phase === "roundEnd" ? " · tap to show on TV" : " · tap to flip") : ""}</p>
+          <p className="setting-label">Answer key{canTap ? (s.phase === "roundEnd" ? " · tap to show on the main screen" : " · tap to flip") : ""}</p>
           {s.board.map((c, i) => (
             <button key={i} type="button" className={"key-row" + (c.r ? " done" : "")} disabled={!canTap || c.r} onClick={() => cmd("tap", i)}>
               <span className="key-n">{i + 1}</span><span className="key-t">{c.t}</span><b>{c.p}</b>
@@ -3754,7 +3754,7 @@ function AppMain() {
   if (!caps.db) {
     return (
       <ErrorScreen title="Shared storage isn't available">
-        <p>This game keeps the TV and everyone's phones in sync through the artifact's shared storage, and this view can't reach it.</p>
+        <p>This game keeps the main screen and everyone's phones in sync through the artifact's shared storage, and this view can't reach it.</p>
         <p>Open the game from its claude.ai link and make sure you're signed in to Claude. If you are, reload the page.</p>
         <p className="muted">People outside your organization need to be invited to the game by email to send buzzes and answers.</p>
       </ErrorScreen>
