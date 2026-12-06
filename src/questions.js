@@ -54,28 +54,28 @@ const CHANUKA = [
 ];
 
 const FAMILY = [
-  { q: "Name something a relative always asks you at the holiday dinner", a: [["When are you getting married?", 30], ["How's school?", 22], ["Did you get taller?", 14], ["Are you eating enough?", 12], ["Who are you dating?", 10], ["Can you fix my phone?", 7], ["What's the plan now?", 5]] },
-  { q: "Name something that always burns during holiday cooking", a: [["The rolls", 30], ["The cookies", 22], ["The pie crust", 16], ["The roast", 12], ["The potatoes", 10], ["Someone's fingers", 10]] },
-  { q: "Name something kids can't wait to do on a holiday morning", a: [["Open presents", 45], ["Eat candy", 18], ["Wake up the parents", 14], ["Play with new toys", 10], ["Watch TV", 7], ["Run around", 6]] },
-  { q: "Name a holiday food there's always way too much of", a: [["Cookies", 30], ["Mashed potatoes", 18], ["Ham", 14], ["Pie", 12], ["Stuffing", 10], ["Fruitcake", 9], ["Latkes", 7]] },
-  { q: "Name something that goes wrong when the family travels for the holidays", a: [["Traffic", 32], ["Delayed flight", 24], ["Lost luggage", 14], ["Forgot the gifts", 12], ["Car breaks down", 10], ["Kids fight in the back seat", 8]] },
-  { q: "Name something Grandpa always falls asleep during", a: [["The movie", 30], ["After dinner", 24], ["The game on TV", 18], ["Someone's story", 12], ["Opening gifts", 9], ["The speeches", 7]] },
-  { q: "Name something Grandma insists you take home", a: [["Leftovers", 45], ["Cookies", 20], ["A sweater", 10], ["Old photos", 9], ["A slice of pie", 9], ["Her recipes", 7]] },
-  { q: "Name a gift that's always a little disappointing", a: [["Socks", 34], ["Fruitcake", 18], ["A gift card", 14], ["An ugly sweater", 12], ["Soap", 10], ["A calendar", 7], ["Underwear", 5]] },
-  { q: "Name something people fight over at the holiday table", a: [["The last piece of pie", 30], ["Politics", 22], ["The remote", 15], ["Who sits where", 12], ["Who washes dishes", 11], ["Board game rules", 10]] },
-  { q: "Name a holiday song everyone knows", a: [["Jingle Bells", 35], ["Let It Snow", 15], ["Rudolph", 14], ["Frosty the Snowman", 12], ["Deck the Halls", 10], ["The dreidel song", 8], ["Auld Lang Syne", 6]] },
-  { q: "Name something you'd find in a holiday gift bag", a: [["Candy", 40], ["Chocolate", 20], ["Small toys", 15], ["Socks", 10], ["A gift card", 8], ["Lip balm", 7]] },
-  { q: "Name a chore nobody wants to do after the big holiday meal", a: [["The dishes", 50], ["Take out the trash", 15], ["Wipe the table", 12], ["Pack the leftovers", 10], ["Vacuum", 8], ["Scrub the pots", 5]] },
-  { q: "Name something the loud uncle does at every party", a: [["Tells bad jokes", 30], ["Talks politics", 22], ["Laughs really loud", 16], ["Eats too much", 12], ["Teases the kids", 10], ["Falls asleep", 10]] },
-  { q: "Name a reason the family photo takes forever", a: [["Someone blinks", 30], ["Kids won't sit still", 25], ["The dog runs off", 12], ["Can't set the timer", 12], ["Someone's missing", 11], ["Bad hair day", 10]] },
-  { q: "Name a winter activity families do together", a: [["Sledding", 30], ["Building a snowman", 22], ["Ice skating", 16], ["Watching movies", 14], ["Baking", 10], ["Snowball fight", 8]] },
-  { q: "Name something you say after eating way too much", a: [["I'm so full", 40], ["Never again", 20], ["I need to unbutton my pants", 14], ["I need a nap", 12], ["Just one more bite", 8], ["Is there dessert?", 6]] },
-  { q: "Name something that always goes missing during the holidays", a: [["Car keys", 30], ["The remote", 20], ["Batteries", 15], ["Tape", 14], ["Scissors", 12], ["Phone charger", 9]] },
-  { q: "Name a holiday decoration", a: [["Lights", 35], ["A tree", 20], ["A wreath", 14], ["A menorah", 12], ["Candles", 9], ["Ornaments", 6], ["Snowflakes", 4]] },
-  { q: "Name something people do on New Year's Eve", a: [["Count down", 32], ["Watch the ball drop", 20], ["Fireworks", 16], ["Make resolutions", 12], ["Party", 10], ["Fall asleep before midnight", 10]] },
-  { q: "Name a New Year's resolution people break by February", a: [["Go to the gym", 40], ["Eat healthy", 25], ["Lose weight", 12], ["Save money", 10], ["Read more", 7], ["Less phone time", 6]] },
-  { q: "Name something kids do when they're bored at a family gathering", a: [["Play on phones", 35], ["Run around", 20], ["Hide", 12], ["Ask for snacks", 12], ["Annoy their siblings", 11], ["Watch TV", 10]] },
-  { q: "Name something that's always on the holiday dinner table", a: [["Mashed potatoes", 28], ["Rolls", 20], ["Gravy", 16], ["Salad", 12], ["Cranberry sauce", 10], ["Candles", 8], ["Pie", 6]] },
+  { q: "Name something a relative always asks you at the Yom Tov seudah", a: [["When are you getting married?", 30], ["How's yeshiva?", 22], ["Did you get taller?", 14], ["Are you eating enough?", 12], ["Who's your teacher?", 10], ["Can you fix my phone?", 7], ["What's the plan now?", 5]] },
+  { q: "Name something that always burns during Yom Tov cooking", a: [["The challah", 30], ["The kugel", 22], ["The cookies", 16], ["The roast", 12], ["The potatoes", 10], ["Someone's fingers", 10]] },
+  { q: "Name something kids can't wait for on Yom Tov", a: [["Candy in shul", 30], ["New clothes", 22], ["Seeing their cousins", 18], ["Staying up late", 12], ["Dessert", 10], ["A present", 8]] },
+  { q: "Name a Yom Tov food there's always way too much of", a: [["Cake", 25], ["Kugel", 22], ["Chicken", 15], ["Fish", 12], ["Cookies", 10], ["Soup", 9], ["Latkes", 7]] },
+  { q: "Name something that goes wrong when the whole family travels for Yom Tov", a: [["Traffic", 32], ["A delayed flight", 24], ["Lost luggage", 14], ["Forgot something", 12], ["The car breaks down", 10], ["Kids fight in the back seat", 8]] },
+  { q: "Name something Zaide says at every family seudah", a: [["Back in my day…", 30], ["Ess, ess!", 22], ["A dvar Torah", 15], ["Where are the kids?", 15], ["Sha, quiet!", 10], ["L'chaim!", 8]] },
+  { q: "Name something Bubby insists you take home", a: [["Leftovers", 45], ["Cookies", 20], ["Kugel", 10], ["Old photos", 9], ["A piece of cake", 9], ["Her recipes", 7]] },
+  { q: "Name a present kids get that's a little disappointing", a: [["Socks", 34], ["A sweater", 18], ["A gift card", 14], ["A toothbrush", 12], ["Soap", 10], ["A calendar", 7], ["Underwear", 5]] },
+  { q: "Name something people argue about at the Yom Tov table", a: [["The last piece of kugel", 30], ["Politics", 22], ["Who sits next to Zaide", 15], ["Who sits where", 12], ["Who washes the dishes", 11], ["Who gets the kishke", 10]] },
+  { q: "Name a song everyone sings at a family simcha", a: [["Siman Tov", 35], ["Od Yishama", 18], ["Shalom Aleichem", 14], ["Hava Nagila", 13], ["Mazel Tov", 10], ["Am Yisrael Chai", 10]] },
+  { q: "Name something you'd find in a kids' party bag", a: [["Candy", 40], ["Chocolate", 20], ["Small toys", 15], ["Stickers", 10], ["Bubbles", 8], ["A lollipop", 7]] },
+  { q: "Name a chore nobody wants to do after the Yom Tov seudah", a: [["The dishes", 50], ["Take out the garbage", 15], ["Wipe the table", 12], ["Pack the leftovers", 10], ["Sweep", 8], ["Scrub the pots", 5]] },
+  { q: "Name something the loud uncle does at every family simcha", a: [["Tells bad jokes", 30], ["Talks politics", 22], ["Laughs really loud", 16], ["Eats too much", 12], ["Teases the kids", 10], ["Falls asleep", 10]] },
+  { q: "Name a reason the family picture takes forever", a: [["Someone blinks", 30], ["Kids won't sit still", 25], ["Someone's missing", 15], ["The baby is crying", 12], ["Bad hair day", 10], ["Can't set the timer", 8]] },
+  { q: "Name something families do together on a winter Sunday", a: [["Go sledding", 30], ["Build a snowman", 22], ["Go ice skating", 16], ["Bake", 14], ["Play board games", 10], ["Have a snowball fight", 8]] },
+  { q: "Name something you say after eating way too much at the seudah", a: [["I'm so full", 40], ["Never again", 20], ["I need to open my belt", 14], ["I need a nap", 12], ["Just one more bite", 8], ["Is there dessert?", 6]] },
+  { q: "Name something that always goes missing right before the seudah", a: [["The other shoe", 30], ["The bentchers", 20], ["The kids' yarmulkas", 15], ["The wine opener", 14], ["The serving spoon", 12], ["The salt", 9]] },
+  { q: "Name something you decorate the house with for Yom Tov", a: [["Flowers", 35], ["The kids' artwork", 20], ["Lights", 14], ["A nice tablecloth", 12], ["Candles", 9], ["Balloons", 6], ["Paper chains", 4]] },
+  { q: "Name something everyone does on Erev Yom Tov", a: [["Cook", 32], ["Clean", 20], ["Shop", 16], ["Shower", 12], ["Set the table", 10], ["Rush", 10]] },
+  { q: "Name a Rosh Hashana kabbalah people forget by Chanuka", a: [["Learn more", 30], ["Daven on time", 22], ["Exercise", 15], ["Eat healthy", 13], ["Call Bubby more", 10], ["Less phone time", 10]] },
+  { q: "Name something kids do when they're bored at a family simcha", a: [["Play on phones", 35], ["Run around", 20], ["Hide under the tables", 12], ["Ask for snacks", 12], ["Annoy their siblings", 11], ["Dance", 10]] },
+  { q: "Name a dish Bubby always makes for the family", a: [["Kugel", 30], ["Chicken soup", 25], ["Gefilte fish", 15], ["Cholent", 12], ["Babka", 10], ["Cookies", 8]] },
 ];
 
 const CHASIDISH = [
@@ -168,7 +168,7 @@ const KIDS = [
   { q: "Name something you find at the beach", a: [["Sand", 35], ["Water", 20], ["Shells", 15], ["A towel", 12], ["An umbrella", 10], ["A bucket", 8]] },
   { q: "Name something people say when someone sneezes", a: [["Bless you", 45], ["Gesundheit", 30], ["Tzu gezunt", 15], ["Excuse you", 5], ["Ew!", 5]] },
   { q: "Name a fruit kids love", a: [["Apples", 30], ["Bananas", 22], ["Grapes", 18], ["Strawberries", 15], ["Watermelon", 10], ["Oranges", 5]] },
-  { q: "Name something kids beg to stay up for", a: [["A party", 25], ["A movie", 22], ["Fireworks", 18], ["A special guest", 15], ["A holiday", 12], ["One more story", 8]] },
+  { q: "Name something kids beg to stay up for", a: [["A party", 25], ["A movie", 22], ["Fireworks", 18], ["A special guest", 15], ["Yom Tov", 12], ["One more story", 8]] },
   { q: "Name an animal at the zoo", a: [["Lion", 30], ["Elephant", 25], ["Monkey", 18], ["Giraffe", 12], ["Zebra", 10], ["Penguin", 5]] },
   { q: "Name something with wheels", a: [["A car", 35], ["A bike", 25], ["A bus", 15], ["A scooter", 10], ["A stroller", 8], ["A skateboard", 7]] },
   { q: "Name something kids love to draw", a: [["A house", 30], ["The sun", 22], ["Their family", 18], ["Flowers", 12], ["Animals", 10], ["A rainbow", 8]] },
@@ -226,7 +226,7 @@ const YOMTOV = [
   { q: "Name something that's hard about a three-day Yom Tov", a: [["So much cooking", 30], ["Too much food", 22], ["Kids get bored", 18], ["Running out of fridge space", 12], ["Not enough sleep", 10], ["Laundry piles up", 8]] },
   { q: "Name a reason you run out of fridge space on Yom Tov", a: [["Too much food", 40], ["Leftovers", 25], ["Drinks", 15], ["Big pots", 12], ["Desserts", 8]] },
   { q: "Name something guests bring to a Yom Tov meal", a: [["Wine", 30], ["Flowers", 22], ["Dessert", 20], ["Chocolate", 15], ["Kids", 8], ["An appetite", 5]] },
-  { q: "Name something you say to wish someone a good Yom Tov", a: [["Gut Yom Tov", 45], ["Chag sameach", 30], ["Gut Moed", 10], ["Zissen Pesach", 10], ["Happy holidays", 5]] },
+  { q: "Name something you say to wish someone a good Yom Tov", a: [["Gut Yom Tov", 45], ["Chag sameach", 30], ["Gut Moed", 10], ["Zissen Pesach", 10], ["A freilichen Yom Tov", 5]] },
   { q: "Name something that's always on a Yom Tov table", a: [["Challah", 30], ["Wine", 25], ["Candles", 18], ["Fish", 12], ["A white tablecloth", 10], ["Flowers", 5]] },
   { q: "Name something kids get in shul on Yom Tov", a: [["Candy", 40], ["Lollipops", 20], ["Nuts", 12], ["Chocolate", 12], ["A blessing", 10], ["Prizes", 6]] },
   { q: "Name something you do on Erev Yom Kippur", a: [["Eat a big meal", 35], ["Ask forgiveness", 25], ["Give tzedakah", 15], ["Kaparos", 12], ["Go to the mikvah", 8], ["Bless the kids", 5]] },
@@ -344,7 +344,7 @@ const PURIM = [
   { q: "Name something that makes Purim the happiest day", a: [["Costumes", 25], ["Candy", 22], ["Family", 18], ["Music", 15], ["Giving gifts", 12], ["The seudah", 8]] },
 ];
 
-export const PACKS = { family: "Family holidays", chanuka: "Chanuka", yomtov: "Yom Tov", shabbos: "Shabbos table", purim: "Purim", chasidish: "Chasidish", kids: "Kids (funny)" };
+export const PACKS = { family: "Family", chanuka: "Chanuka", yomtov: "Yom Tov", shabbos: "Shabbos table", purim: "Purim", chasidish: "Chasidish", kids: "Kids (funny)" };
 // One list; each question knows its deck.
 export const QUESTIONS = [
   ...FAMILY.map((x) => ({ ...x, p: "family" })),

@@ -36,8 +36,8 @@ function myPid() {
 /* ------------------------------------------------------------------ */
 
 const TEAMS = {
-  A: { name: "Team Cocoa", cls: "team-a" },
-  B: { name: "Team Cookies", cls: "team-b" },
+  A: { name: "Team Kugel", cls: "team-a" },
+  B: { name: "Team Challah", cls: "team-b" },
 };
 const SURVEY_MS = 30000;
 const fx = (kind, extra = {}) => ({ k: rid(), kind, t: Date.now(), ...extra });
@@ -75,8 +75,8 @@ function LastResult({ s }) {
   return <><span className="gold">{sideName(s, L.side)}</span> {L.how === "steal" ? "stole" : "banked"} <span className="gold">{L.pts}</span> points!</>;
 }
 const NAME_IDEAS = [
-  "Team Cocoa", "Team Cookies", "The Snowballs", "Jingle Bellies", "Gingerbread Gang", "The Leftovers",
-  "Merry Mayhem", "Frosty Faces", "Pie Squad", "The Latkes", "Candle Crew", "Ugly Sweater Club",
+  "Team Kugel", "Team Challah", "Cholent Crew", "The Latkes", "Team Sufganiyah", "The Maccabees",
+  "Gelt Getters", "Seudah Squad", "Babka Bunch", "The Shtreimels", "Kishke Kings", "The Dreidels",
 ];
 function otherSide(s, side) {
   if (s.settings.mode === "teams") return side === "A" ? "B" : "A";
@@ -786,9 +786,9 @@ function HowToPlay({ onBack }) {
             <li><b>First time only:</b> tap <UI kind="blue">Create account</UI>. Type your name, email and a password. Tap <UI>Create account</UI>.</li>
             <li>You'll see a <b>recovery code</b>. <b>Take a screenshot of it.</b> You need it if you forget your password. Then tap <UI>I saved it</UI>.</li>
             <li>Tap <UI>+ New game</UI>.</li>
-            <li>Give your game a name, like <i>"Thanksgiving at Grandma's"</i>.</li>
+            <li>Give your game a name, like <i>"Chanuka at Bubby's"</i>.</li>
             <li>Type your two team names.</li>
-            <li>In <b>Question</b>, type a question. Example: <i>"Name something Grandpa always says"</i>.</li>
+            <li>In <b>Question</b>, type a question. Example: <i>"Name something Zaide always says"</i>.</li>
             <li>In the answer boxes, type the answers. <b>Put the most popular answer first.</b> You need at least 2 and can add up to 7.</li>
             <li>Leave the points empty. The game fills them in for you.</li>
             <li>Tap <UI>Save question</UI>. It shows up in the list below.</li>
@@ -797,15 +797,15 @@ function HowToPlay({ onBack }) {
           </ol>
           <div className="help-example">
             <p className="help-sub"><b>Example of one question:</b></p>
-            <p><b>Question:</b> Name something Grandpa always says</p>
+            <p><b>Question:</b> Name something Zaide always says</p>
             <p><b>Answer 1:</b> "Back in my day…" <span className="muted">(most people would say this)</span></p>
-            <p><b>Answer 2:</b> "Turn off the lights!"</p>
+            <p><b>Answer 2:</b> "Ess, ess!"</p>
             <p><b>Answer 3:</b> "Did you eat?"</p>
             <p><b>Answer 4:</b> "I'm not tired" <span className="muted">(fewest people)</span></p>
           </div>
           <p className="help-sub"><b>On party day:</b> open {site} on the main screen, tap <UI>My games</UI>, log in, and tap <UI>Host it</UI> next to your game. Each round, tap <UI>My next question</UI>.</p>
           <p className="help-note">Want a question where players just buzz in and you decide if they're right? Leave all the answers empty.</p>
-          <p className="help-note">Want some of the game's own questions too? There are 7 decks to pick from: Family holidays, Chanuka, Purim, Yom Tov, Shabbos table, Chasidish and Kids (funny). While editing your game, scroll down to <b>Ready-made questions</b>, pick a deck, and tap <UI kind="ghost">+ Add to this game</UI>. To just look at them, tap <UI kind="blue">Browse ready-made questions</UI> in My games.</p>
+          <p className="help-note">Want some of the game's own questions too? There are 7 decks to pick from: Family, Chanuka, Purim, Yom Tov, Shabbos table, Chasidish and Kids (funny). While editing your game, scroll down to <b>Ready-made questions</b>, pick a deck, and tap <UI kind="ghost">+ Add to this game</UI>. To just look at them, tap <UI kind="blue">Browse ready-made questions</UI> in My games.</p>
         </HelpSection>
 
         <HelpSection id="h-rules" title="The rules (30-second version)">
@@ -2664,7 +2664,7 @@ function Prep({ db, onBack, onHost, account, initialSetId }) {
           <h2 className="display text-2xl text-[var(--gold)]">Game setup</h2>
           <label className="field">
             <span>Game name</span>
-            <input id="setup-title" className="input" value={setup.title} maxLength={40} placeholder="Holiday night at Grandma's" onChange={(e) => { saveSetup({ title: e.target.value }); account?.renameGame(setId, e.target.value); }} />
+            <input id="setup-title" className="input" value={setup.title} maxLength={40} placeholder="Yom Tov at Bubby's" onChange={(e) => { saveSetup({ title: e.target.value }); account?.renameGame(setId, e.target.value); }} />
           </label>
           <div className="setup-grid">
             <label className="field">
@@ -3009,7 +3009,7 @@ function QuestionLibrary({ items, save, used, err }) {
       <form className="qform" onSubmit={submit}>
         <label className="field">
           <span>Question</span>
-          <input id="myq-text" className="input" value={f.q} maxLength={120} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Name something Uncle Joe always brings to the party" />
+          <input id="myq-text" className="input" value={f.q} maxLength={120} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Name something Uncle Yossi always brings to the seudah" />
         </label>
         <div className="qrows">
           <span className="qhead">Answers, top answer first</span><span className="qhead">Points</span>
@@ -3255,9 +3255,9 @@ function Phone({ db, room, code, name, onLeave }) {
       <div className="phone-card">
         {won && <Confetti />}
         <p className="eyebrow">Final scores</p>
-        <h2 className="display text-4xl">{won ? "You won! Congratulations!" : `${st.filter((x) => x.score === top).map((x) => x.name).join(" & ")} won!`}</h2>
+        <h2 className="display text-4xl">{won ? "You won! Mazel tov!" : `${st.filter((x) => x.score === top).map((x) => x.name).join(" & ")} won!`}</h2>
         <ScoreTable st={st} inline />
-        <p className="muted">Happy holidays!</p>
+        <p className="muted">A freilichen Yom Tov!</p>
       </div>
     );
   }
@@ -3442,7 +3442,7 @@ function Tablet({ db, code, initialTeam, onLeave }) {
   else if (s.phase === "survey") line = "The family survey is running";
   else if (s.phase === "final") {
     const top = st[0]?.score ?? 0;
-    line = st.some((x) => x.side === team && x.score === top) ? "Your team won! Congratulations!" : `${st.filter((x) => x.score === top).map((x) => x.name).join(" & ")} won!`;
+    line = st.some((x) => x.side === team && x.score === top) ? "Your team won! Mazel tov!" : `${st.filter((x) => x.score === top).map((x) => x.name).join(" & ")} won!`;
   }
   return shell(
     <div className={"tablet-center " + TEAMS[team].cls}>
