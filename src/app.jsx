@@ -140,7 +140,9 @@ function setupFaceoff(s) {
   }
 }
 
-const packOf = (s) => s.settings.pack || "family";
+// Which deck the ready-made boards come from ("hanukkah" is the old name of "chanuka").
+const normPack = (p) => (p === "hanukkah" ? "chanuka" : PACKS[p] || p === "all" ? p : "family");
+const packOf = (s) => normPack(s.settings.pack);
 function pickQuestion(s) {
   const pack = packOf(s);
   const pool = QUESTIONS.map((_, i) => i).filter((i) => pack === "all" || QUESTIONS[i].p === pack);
@@ -803,7 +805,7 @@ function HowToPlay({ onBack }) {
           </div>
           <p className="help-sub"><b>On party day:</b> open {site} on the main screen, tap <UI>My games</UI>, log in, and tap <UI>Host it</UI> next to your game. Each round, tap <UI>My next question</UI>.</p>
           <p className="help-note">Want a question where players just buzz in and you decide if they're right? Leave all the answers empty.</p>
-          <p className="help-note">Want some of the game's own questions too? While editing your game, scroll down to <b>Ready-made questions</b> and tap <UI kind="ghost">+ Add to this game</UI>. To just look at them, tap <UI kind="blue">Browse ready-made questions</UI> in My games.</p>
+          <p className="help-note">Want some of the game's own questions too? There are 4 decks to pick from: Family holidays, Chanuka, Chasidish and Kids (funny). While editing your game, scroll down to <b>Ready-made questions</b>, pick a deck, and tap <UI kind="ghost">+ Add to this game</UI>. To just look at them, tap <UI kind="blue">Browse ready-made questions</UI> in My games.</p>
         </HelpSection>
 
         <HelpSection id="h-rules" title="The rules (30-second version)">
@@ -1612,7 +1614,7 @@ function Host({ db, room, code, initial, onExit }) {
               <div className="setting">
                 <span className="setting-label">Ready-made questions</span>
                 <div className="seg">
-                  {[["family", PACKS.family], ["hanukkah", PACKS.hanukkah], ["all", "Both"]].map(([k, label]) => (
+                  {[...Object.entries(PACKS), ["all", "All decks"]].map(([k, label]) => (
                     <button key={k} type="button" className={packOf(s) === k ? "on" : ""} onClick={() => commit((d) => { d.settings.pack = k; }, { noUndo: true })}>{label}</button>
                   ))}
                 </div>
@@ -2083,7 +2085,7 @@ function cleanSetup(g) {
     teamA: clean(g.teamA, 24) || d.teamA,
     teamB: clean(g.teamB, 24) || d.teamB,
     rounds: Math.max(1, Math.min(30, Math.round(Number(g.rounds) || d.rounds))),
-    pack: ["family", "hanukkah", "all"].includes(g.pack) ? g.pack : "family",
+    pack: normPack(g.pack),
     playMode: g.playMode === "tablets" ? "tablets" : "phones",
     mode: g.mode === "solo" ? "solo" : "teams",
   };
@@ -2694,7 +2696,7 @@ function Prep({ db, onBack, onHost, account, initialSetId }) {
             <div className="setting">
               <span className="setting-label">Ready-made questions</span>
               <div className="seg">
-                {[["family", PACKS.family], ["hanukkah", PACKS.hanukkah], ["all", "Both"]].map(([k, label]) => (
+                {[...Object.entries(PACKS), ["all", "All decks"]].map(([k, label]) => (
                   <button key={k} type="button" className={setup.pack === k ? "on" : ""} onClick={() => saveSetup({ pack: k })}>{label}</button>
                 ))}
               </div>
