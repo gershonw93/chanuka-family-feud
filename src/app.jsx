@@ -1888,6 +1888,7 @@ function Host({ db, room, code, initial, onExit }) {
   ) : null;
   let controls = null;
   let status = null;
+  let bigClock = null;
   if (s.phase === "pick" || s.phase === "roundEnd") {
     const last = s.roundNo >= s.settings.rounds;
     status = s.phase === "roundEnd" && s.last ? (
@@ -1975,6 +1976,19 @@ function Host({ db, room, code, initial, onExit }) {
         <Slot slot="p2" />
       </div>
     );
+    // Big countdown in the middle of the screen while someone answers (taps go through to the board).
+    if (f.deadline && !f.answered && (f.stage === "answer1" || f.stage === "answer2")) {
+      const side = isTeams ? teamOf(s, f.answering) : null;
+      bigClock = (
+        <div className={"big-clock-wrap " + (side ? TEAMS[side].cls : "")} key={f.deadline} aria-live="polite">
+          <div className="big-clock-card">
+            <p className="big-clock-name display">{nameOf(s, f.answering)}</p>
+            <AnswerClock deadline={f.deadline} now={Date.now} total={answerSec(s)} size="xl" />
+            <p className="big-clock-sub">Say your answer!</p>
+          </div>
+        </div>
+      );
+    }
     if (f.stage === "ready") {
       controls = (
         <div className="flex gap-3 flex-wrap items-center">
@@ -2001,7 +2015,6 @@ function Host({ db, room, code, initial, onExit }) {
             const r = players[f.answering];
             return s.turn && r?.answer && r.answer.id === s.turn.id && clean(r.answer.text) ? <> Typed: <b className="gold">“{clean(r.answer.text, 40)}”</b></> : null;
           })()}</span>
-{f.deadline && !f.answered && <AnswerClock deadline={f.deadline} now={Date.now} total={answerSec(s)} />}
           {f.deadline && !f.answered && <Btn kind="blue" big onClick={markAnswered}>✋ Answered</Btn>}
           <Btn big onClick={() => judge(true)}>Correct (+{s.settings.openPts || 10})</Btn>
           <Btn kind="red" big onClick={() => judge(false)}>Wrong</Btn>
@@ -2011,7 +2024,6 @@ function Host({ db, room, code, initial, onExit }) {
       controls = (
         <div className="flex gap-3 flex-wrap items-center">
           <span className="note"><b className="gold">{nameOf(s, f.answering)}</b>, {tabletMode(s) ? "say your answer! Tap the matching card." : "say it and type it on your phone. Or tap the matching card."}</span>
-{f.deadline && !f.answered && <AnswerClock deadline={f.deadline} now={Date.now} total={answerSec(s)} />}
           {f.deadline && !f.answered && <Btn kind="blue" big onClick={markAnswered}>✋ Answered</Btn>}
           <Btn kind="red" big onClick={() => faceAnswer(-1)}>Not on the board</Btn>
         </div>
@@ -2081,6 +2093,7 @@ function Host({ db, room, code, initial, onExit }) {
       {header}
       {syncBanner}
       <StrikeOverlay n={xs?.n} k={xs?.k} />
+      {!buzzFlash && bigClock}
       {s.timeup && (
         <div className="timeup-bar" key={s.timeup.k}>
           ⏰ Time's up for <b>{s.timeup.name}</b>
