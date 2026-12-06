@@ -803,6 +803,7 @@ function HowToPlay({ onBack }) {
           </div>
           <p className="help-sub"><b>On party day:</b> open {site} on the main screen, tap <UI>My games</UI>, log in, and tap <UI>Host it</UI> next to your game. Each round, tap <UI>My next question</UI>.</p>
           <p className="help-note">Want a question where players just buzz in and you decide if they're right? Leave all the answers empty.</p>
+          <p className="help-note">Want some of the game's own questions too? While editing your game, scroll down to <b>Ready-made questions</b> and tap <UI kind="ghost">+ Add to this game</UI>. To just look at them, tap <UI kind="blue">Browse ready-made questions</UI> in My games.</p>
         </HelpSection>
 
         <HelpSection id="h-rules" title="The rules (30-second version)">
@@ -2473,8 +2474,62 @@ function AccountSettings({ account }) {
   );
 }
 
+// The built-in questions, with their answers, grouped by pack.
+function ReadyMadeList({ onAdd, added = [] }) {
+  const [pack, setPack] = useState("family");
+  const [open, setOpen] = useState(null);
+  const list = QUESTIONS.map((q, i) => ({ ...q, i })).filter((q) => q.p === pack);
+  return (
+    <div className="readymade">
+      <div className="seg">
+        {Object.entries(PACKS).map(([k, label]) => (
+          <button key={k} type="button" className={pack === k ? "on" : ""} onClick={() => { setPack(k); setOpen(null); }}>
+            {label} ({QUESTIONS.filter((q) => q.p === k).length})
+          </button>
+        ))}
+      </div>
+      <ol className="rm-list">
+        {list.map((q) => (
+          <li key={q.i} className={open === q.i ? "open" : ""}>
+            <button type="button" className="rm-q" onClick={() => setOpen(open === q.i ? null : q.i)} aria-expanded={open === q.i}>
+              <span>{q.q}</span><span className="rm-toggle">{open === q.i ? "Hide answers" : "Show answers"}</span>
+            </button>
+            {open === q.i && (
+              <ol className="rm-answers">
+                {q.a.map(([t, p], j) => <li key={j}><span>{t}</span><b>{p}</b></li>)}
+              </ol>
+            )}
+            {onAdd && (
+              added.includes(q.q)
+                ? <span className="rm-added">✓ In this game</span>
+                : <button type="button" className="chip" onClick={() => onAdd(q)}>+ Add to this game</button>
+            )}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+function ReadyMadePage({ onBack }) {
+  return (
+    <div className="screen prep">
+      <div className="prep-inner">
+        <div className="prep-head">
+          <h1 className="display">Ready-made questions</h1>
+          <Btn kind="ghost" onClick={onBack}>Back</Btn>
+        </div>
+        <p className="prep-lead">These come with the game. Tap a question to see its answers, most popular first. To use some of them in your own game, open the game with <b>Edit</b> and tap <b>+ Add to this game</b>.</p>
+        <section className="panel"><ReadyMadeList /></section>
+        <div><Btn kind="ghost" onClick={onBack}>Back</Btn></div>
+      </div>
+    </div>
+  );
+}
+
 function MyGames({ db, account, onBack, onEdit, onHost }) {
   const [info, setInfo] = useState({});
+  const [browse, setBrowse] = useState(false);
   const [confirmDel, setConfirmDel] = useState(null);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
@@ -2491,6 +2546,7 @@ function MyGames({ db, account, onBack, onEdit, onHost }) {
     return () => { alive = false; };
   }, [ids]);
 
+  if (browse) return <ReadyMadePage onBack={() => setBrowse(false)} />;
   if (!account.can) {
     return (
       <div className="screen prep">
@@ -2538,7 +2594,7 @@ function MyGames({ db, account, onBack, onEdit, onHost }) {
         </div>
         <p className="prep-lead">Logged in as <b>{account.acct.name}</b>. <button type="button" className="linkish" onClick={account.logout}>Log out</button></p>
         <RecoveryCodeNotice account={account} />
-        <div><Btn big onClick={newGame} disabled={busy}>+ New game</Btn></div>
+        <div className="flex flex-wrap gap-3"><Btn big onClick={newGame} disabled={busy}>+ New game</Btn><Btn kind="blue" onClick={() => setBrowse(true)}>Browse ready-made questions</Btn></div>
         {msg && <p className="flash" style={{ overflowWrap: "anywhere" }}>{msg}</p>}
         {!account.loaded ? <p className="pulse">Loading your games…</p> : account.games.length === 0 ? (
           <div className="panel"><p className="text-lg">No games yet. Tap <b>+ New game</b> to make your first one.</p></div>
@@ -2576,6 +2632,7 @@ function Prep({ db, onBack, onHost, account, initialSetId }) {
   const [library, save, err, loaded, setup, saveSetup] = useLibrary(db, setId);
   const shareRef = useRef(null);
   const [shareMsg, setShareMsg] = useState("");
+  const [showRM, setShowRM] = useState(false);
   // Logged in: keep this game in "My games" once it has something in it.
   useEffect(() => {
     if (account?.acct && account.loaded && loaded && library.length > 0 && !account.games.some((g) => g.id === setId)) {
@@ -2655,6 +2712,13 @@ function Prep({ db, onBack, onHost, account, initialSetId }) {
         <section className="panel">
           <h2 className="display text-2xl text-[var(--gold)]">Your questions {loaded ? `(${library.length})` : ""}</h2>
           <QuestionLibrary items={library} save={save} used={[]} err={err} />
+        </section>
+        <section className="panel">
+          <h2 className="display text-2xl text-[var(--gold)]">Ready-made questions</h2>
+          <p className="muted">Want to use some of the game's own questions? Tap <b>+ Add to this game</b>. It's added to your list above, and you can edit it like your own.</p>
+          {showRM
+            ? <ReadyMadeList added={library.map((it) => it.q)} onAdd={(q) => save([...library, { id: "q" + rid(), q: q.q, a: q.a.map(([t, p]) => [t, p]) }])} />
+            : <div><Btn kind="blue" onClick={() => setShowRM(true)}>Show ready-made questions</Btn></div>}
         </section>
         <section className="panel">
           <h2 className="display text-2xl text-[var(--gold)]">Share with friends</h2>

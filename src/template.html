@@ -339,6 +339,17 @@ a.chip { text-decoration: none; display: inline-block; }
 .red-text { color: #ff4d57; } .blue-text { color: #6fa8ff; } .ok-text { color: #8ff0a4; }
 .lobby-help { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin-top: 12px; }
 .help-overlay { position: fixed; inset: 0; z-index: 85; overflow-y: auto; background: var(--night); }
+.readymade { display: flex; flex-direction: column; gap: 12px; }
+.rm-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.rm-list > li { background: rgba(255,255,255,.06); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.rm-list > li.open { background: rgba(255,255,255,.1); }
+.rm-q { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; background: none; border: 0; color: var(--white); font: 600 1.05rem var(--body); text-align: left; cursor: pointer; padding: 0; }
+.rm-toggle { flex: none; color: var(--sky); font-size: .85rem; font-weight: 700; }
+.rm-answers { margin: 0; padding-left: 1.6em; width: 100%; display: flex; flex-direction: column; gap: 4px; }
+.rm-answers li { display: list-item; }
+.rm-answers li span { margin-right: 8px; }
+.rm-answers li b { color: var(--gold); font-family: var(--display); font-weight: 400; }
+.rm-added { color: #8ff0a4; font-weight: 700; font-size: .95rem; }
 .sent-note { font-weight: 700; font-size: 1.2rem; }
 .stage.open { justify-content: center; gap: clamp(16px, 3vh, 36px); }
 .stage.open .question { font-size: clamp(2.2rem, 4.6vw, 5rem); }
