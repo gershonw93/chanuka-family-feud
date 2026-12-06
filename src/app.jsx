@@ -111,6 +111,7 @@ function shuffle(a) {
   for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; }
   return x;
 }
+const shuffleOn = (s) => s.settings?.shuffleMine !== false;
 function leastPlayed(s, ids) {
   return shuffle(ids).sort((a, b) => (s.played[a] || 0) - (s.played[b] || 0));
 }
@@ -1350,9 +1351,19 @@ function Host({ db, room, code, initial, onExit }) {
     d.roundNo = 0;
     d.phase = "pick";
     d.fx = fx("fanfare");
+    const ids = library.map((it) => it.id);
+    d.mineOrder = shuffleOn(d) ? shuffle(ids) : ids;
   });
 
-  const nextMine = library.find((it) => !(s.usedMine || []).includes(it.id));
+  // Saved questions play in the game's order: shuffled at the start (unless the host turned it off).
+  const mineSeq = (() => {
+    const ids = library.map((it) => it.id);
+    if (!shuffleOn(s)) return ids;
+    const order = (s.mineOrder || []).filter((id) => ids.includes(id));
+    return [...order, ...ids.filter((id) => !order.includes(id))];
+  })();
+  const nextMineId = mineSeq.find((id) => !(s.usedMine || []).includes(id));
+  const nextMine = library.find((it) => it.id === nextMineId);
   const nextRound = (kind) => {
     if ((kind === "custom" || kind === "open") && !clean(custom, 120)) return;
     if (kind === "mine" && !nextMine) return;
@@ -1402,6 +1413,8 @@ function Host({ db, room, code, initial, onExit }) {
     setRounds: (n) => commit((d) => { d.settings.rounds = Math.max(Math.max(1, d.roundNo), Math.min(30, n)); }, { noUndo: true }),
     setSurveySec: (n) => commit((d) => { d.settings.surveySec = n; }, { noUndo: true }),
     setAnswerSec: (n) => commit((d) => { d.settings.answerSec = n; }, { noUndo: true }),
+    setShuffle: (on) => commit((d) => { d.settings.shuffleMine = on; if (on) d.mineOrder = shuffle(library.map((it) => it.id)); }, { noUndo: true }),
+    reshuffle: () => commit((d) => { d.mineOrder = shuffle(library.map((it) => it.id)); }, { noUndo: true }),
     setOpenPts: (n) => commit((d) => { d.settings.openPts = n; }, { noUndo: true }),
     setBuzzMode: (v) => commit((d) => { d.settings.buzzMode = v; }, { noUndo: true }),
     setJudgeMode: (v) => commit((d) => { d.settings.judgeMode = v; }, { noUndo: true }),
@@ -1436,6 +1449,7 @@ function Host({ db, room, code, initial, onExit }) {
       d.settings.mode = setup.mode;
       d.settings.pack = setup.pack;
       d.settings.playMode = setup.playMode;
+      d.settings.shuffleMine = setup.shuffle !== false;
       if (setup.playMode === "tablets") d.settings.mode = "teams";
       d.setupApplied = true;
     }, { noUndo: true });
@@ -1689,6 +1703,12 @@ function Host({ db, room, code, initial, onExit }) {
             {library.length > 0 && (
               <div className="prepared">
                 <span><b>{library.length}</b> prepared {library.length === 1 ? "question" : "questions"} ready</span>
+                {library.length > 1 && (
+                  <div className="seg seg-sm">
+                    <button type="button" className={shuffleOn(s) ? "on" : ""} onClick={() => act.setShuffle(true)}>Shuffle</button>
+                    <button type="button" className={!shuffleOn(s) ? "on" : ""} onClick={() => act.setShuffle(false)}>In my order</button>
+                  </div>
+                )}
                 {s.settings.rounds !== library.length && <button type="button" className="chip" onClick={() => commit((d) => { d.settings.rounds = Math.min(30, library.length); }, { noUndo: true })}>Play {library.length} {library.length === 1 ? "round" : "rounds"}</button>}
                 <button type="button" className="chip" onClick={() => setToolsOpen(true)}>Edit</button>
               </div>
@@ -2076,7 +2096,7 @@ function SharedGame({ db, setId, onDone, onCancel, account }) {
   );
 }
 
-const defaultSetup = () => ({ title: "", teamA: TEAMS.A.name, teamB: TEAMS.B.name, rounds: 6, mode: "teams", pack: "family", playMode: "phones" });
+const defaultSetup = () => ({ title: "", teamA: TEAMS.A.name, teamB: TEAMS.B.name, rounds: 6, mode: "teams", pack: "family", playMode: "phones", shuffle: true });
 function cleanSetup(g) {
   const d = defaultSetup();
   if (!g || typeof g !== "object") return d;
@@ -2087,6 +2107,7 @@ function cleanSetup(g) {
     rounds: Math.max(1, Math.min(30, Math.round(Number(g.rounds) || d.rounds))),
     pack: normPack(g.pack),
     playMode: g.playMode === "tablets" ? "tablets" : "phones",
+    shuffle: g.shuffle !== false,
     mode: g.mode === "solo" ? "solo" : "teams",
   };
 }
@@ -2686,6 +2707,15 @@ function Prep({ db, onBack, onHost, account, initialSetId }) {
               </div>
               {library.length > 0 && setup.rounds !== library.length && <button type="button" className="chip" onClick={() => saveSetup({ rounds: Math.min(30, library.length) })}>Match my {library.length} questions</button>}
             </div>
+            {library.length > 1 && (
+              <div className="setting">
+                <span className="setting-label">My questions</span>
+                <div className="seg">
+                  <button type="button" className={setup.shuffle !== false ? "on" : ""} onClick={() => saveSetup({ shuffle: true })}>Shuffle each game</button>
+                  <button type="button" className={setup.shuffle === false ? "on" : ""} onClick={() => saveSetup({ shuffle: false })}>In my order</button>
+                </div>
+              </div>
+            )}
             <div className="setting">
               <span className="setting-label">Buzzers</span>
               <div className="seg">
@@ -2922,6 +2952,16 @@ function HostTools({ s, act, live, library, saveLibrary, libErr, pin, code, onCl
               <button type="button" className={buzzMode(s) === "instant" ? "on" : ""} onClick={() => act.setBuzzMode("instant")}>Right away</button>
             </div>
           </div>
+          {library.length > 1 && (
+            <div className="tool-row">
+              <span className="tool-label">My questions play</span>
+              <div className="seg">
+                <button type="button" className={shuffleOn(s) ? "on" : ""} onClick={() => act.setShuffle(true)}>Shuffled</button>
+                <button type="button" className={!shuffleOn(s) ? "on" : ""} onClick={() => act.setShuffle(false)}>In my order</button>
+                {shuffleOn(s) && <button type="button" onClick={() => act.reshuffle()}>🔀 Shuffle again</button>}
+              </div>
+            </div>
+          )}
           <div className="tool-row">
             <span className="tool-label">Time to answer after buzzing in</span>
             <div className="seg">
