@@ -517,7 +517,7 @@ function Board({ board, onTap, canTap, host, peek }) {
   const two = board.length > 4;
   const rows = two ? Math.ceil(board.length / 2) : board.length;
   return (
-    <div className={"board" + (two ? "" : " compact")} style={{ gridTemplateRows: `repeat(${rows}, auto)`, gridAutoFlow: two ? "column" : "row" }}>
+    <div className={"board" + (two ? "" : " compact")} style={{ gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`, gridAutoFlow: two ? "column" : "row", "--rows": rows }}>
       {board.map((c, i) => (
         <BoardCard key={i} i={i} card={c} onTap={onTap} canTap={canTap} host={host && peek} />
       ))}

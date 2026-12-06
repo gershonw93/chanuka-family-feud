@@ -168,13 +168,13 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outl
 .game.teams { grid-template-columns: minmax(140px, 15vw) 1fr minmax(140px, 15vw); }
 .game.solo { grid-template-columns: 1fr minmax(180px, 20vw); }
 .stage { display: flex; flex-direction: column; gap: clamp(8px, 1.2vh, 16px); min-height: 0; min-width: 0; }
-.question { font-family: var(--display); font-weight: 400; font-size: clamp(1.8rem, 3.6vw, 4rem); line-height: 1.08; text-align: center; text-wrap: balance; margin: 0; text-shadow: 0 4px 0 rgba(0,0,0,.35); }
-.board-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: clamp(8px, 1.4vh, 16px); }
+.question { flex-shrink: 0; font-family: var(--display); font-weight: 400; font-size: clamp(1.8rem, 3.6vw, 4rem); line-height: 1.08; text-align: center; text-wrap: balance; margin: 0; text-shadow: 0 4px 0 rgba(0,0,0,.35); }
+.board-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: safe center; gap: clamp(8px, 1.4vh, 16px); }
 .board { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: clamp(8px, 1vw, 14px); padding: clamp(10px, 1.2vw, 18px); border-radius: 26px; background: linear-gradient(180deg, var(--gold), var(--gold-deep)); box-shadow: inset 0 0 0 4px rgba(255,255,255,.35), 0 16px 50px rgba(0,0,0,.45); }
 .board.compact { grid-template-columns: 1fr; }
 .card { perspective: 900px; border: 0; padding: 0; background: none; min-height: 0; cursor: default; font: inherit; color: inherit; }
 .card.tappable { cursor: pointer; }
-.card-inner { position: relative; display: block; width: 100%; height: 100%; height: clamp(54px, 10vh, 118px); transform-style: preserve-3d; transition: transform .6s cubic-bezier(.4,1.5,.5,1); }
+.card-inner { position: relative; display: block; width: 100%; height: 100%; min-height: 34px; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.4,1.5,.5,1); }
 .card.revealed .card-inner { transform: rotateX(180deg); }
 .card-face { position: absolute; inset: 0; display: flex; align-items: center; border-radius: 14px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .card-front { justify-content: center; background: linear-gradient(180deg, #2f63e8, var(--navy)); border: 3px solid rgba(255,255,255,.25); }
@@ -529,6 +529,34 @@ a.chip { text-decoration: none; display: inline-block; }
 .team-switch.big { display: grid; grid-template-columns: 1fr 1fr; border-radius: 16px; padding: 10px; gap: 8px; }
 .team-switch.big > span { grid-column: 1 / -1; text-align: center; }
 .team-switch.big button { font-size: 1.2rem; padding: .8em .5em; border-radius: 14px; }
+
+/* The board shrinks to fit the screen so it never covers the question. */
+.board { flex: 0 1 calc(var(--rows, 4) * clamp(54px, 10vh, 118px) + (var(--rows, 4) - 1) * 14px + 36px); min-height: 0; }
+.board-wrap > .bank, .board-wrap > .typed, .stage > .status, .turn-banner { flex-shrink: 0; }
+.card { height: 100%; min-height: 0; }
+@media (max-width: 900px) {
+  .board { flex: none; }
+  .card-inner { height: clamp(48px, 8vh, 80px); }
+}
+
+/* Size everything by screen height too, so a 720p projector still fits. */
+.card-inner { container-type: size; }
+.card-num { width: auto; height: min(1.6em, 84cqh); aspect-ratio: 1; font-size: min(clamp(1.6rem, 3vw, 3.2rem), 52cqh); }
+.card-text { font-size: min(clamp(1.1rem, 2.2vw, 2.4rem), 42cqh); }
+.card-pts { font-size: min(clamp(1.5rem, 2.8vw, 3rem), 62cqh); }
+.question { font-size: clamp(1.4rem, min(3.6vw, 6.4vh), 4rem); }
+.turn-banner { font-size: clamp(1.1rem, min(2.5vw, 4.6vh), 2.7rem); }
+@media (max-height: 820px) and (min-width: 901px) {
+  .stage { gap: 6px; }
+  .board-wrap { gap: 6px; }
+  .bank { padding: .15em 1em; font-size: .9rem; }
+  .bank b { font-size: 1.7rem; }
+  .status-big { font-size: clamp(1.2rem, 4vh, 2rem); }
+  .strike-dot { font-size: .7em; }
+  .host-controls { padding: 6px 10px; gap: 8px; }
+  .host-controls .note { font-size: .95rem; }
+  .host-controls .btn-big, .host-controls .btn { padding-block: .4em; }
+}
 </style>
 <div id="root"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
@@ -3699,7 +3727,7 @@ a.chip { text-decoration: none; display: inline-block; }
   function Board({ board, onTap, canTap, host, peek }) {
     const two = board.length > 4;
     const rows = two ? Math.ceil(board.length / 2) : board.length;
-    return /* @__PURE__ */ React.createElement("div", { className: "board" + (two ? "" : " compact"), style: { gridTemplateRows: `repeat(${rows}, auto)`, gridAutoFlow: two ? "column" : "row" } }, board.map((c, i) => /* @__PURE__ */ React.createElement(BoardCard, { key: i, i, card: c, onTap, canTap, host: host && peek })));
+    return /* @__PURE__ */ React.createElement("div", { className: "board" + (two ? "" : " compact"), style: { gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`, gridAutoFlow: two ? "column" : "row", "--rows": rows } }, board.map((c, i) => /* @__PURE__ */ React.createElement(BoardCard, { key: i, i, card: c, onTap, canTap, host: host && peek })));
   }
   var X_PATH = "M50 34 L74 10 Q78 6 82 10 L90 18 Q94 22 90 26 L66 50 L90 74 Q94 78 90 82 L82 90 Q78 94 74 90 L50 66 L26 90 Q22 94 18 90 L10 82 Q6 78 10 74 L34 50 L10 26 Q6 22 10 18 L18 10 Q22 6 26 10 Z";
   function XMark({ off, className = "" }) {
