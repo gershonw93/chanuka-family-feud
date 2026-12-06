@@ -1,5 +1,5 @@
 // Built-in survey questions, in packs. Each board is ranked, top answer worth the most.
-// p: the deck: "family", "chanuka", "yomtov", "shabbos", "chasidish" or "kids".
+// p: the deck: "family", "chanuka", "yomtov", "shabbos", "purim", "chasidish" or "kids".
 const CHANUKA = [
   { q: "Name something Zaide always falls asleep during", a: [["The news", 26], ["A movie", 22], ["Someone's long story", 18], ["The dreidel game", 12], ["Dinner", 9], ["His own story", 7], ["Candle lighting", 6]] },
   { q: "Name a topping people put on latkes", a: [["Applesauce", 38], ["Sour cream", 30], ["Ketchup", 10], ["Sugar", 8], ["Salt", 6], ["Smoked salmon", 5], ["Cheese", 3]] },
@@ -291,7 +291,60 @@ const SHABBOS = [
   { q: "Name something you'd find in the Havdalah set", a: [["Candle", 35], ["Besamim", 30], ["Becher", 20], ["Tray", 10], ["Matches", 5]] },
 ];
 
-export const PACKS = { family: "Family holidays", chanuka: "Chanuka", yomtov: "Yom Tov", shabbos: "Shabbos table", chasidish: "Chasidish", kids: "Kids (funny)" };
+const PURIM = [
+  { q: "Name a character in the Purim story", a: [["Mordechai", 30], ["Esther", 28], ["Haman", 22], ["Achashverosh", 12], ["Vashti", 5], ["Zeresh", 3]] },
+  { q: "Name something Haman wanted", a: [["Everyone to bow to him", 40], ["To destroy the Jews", 25], ["To hang Mordechai", 15], ["The king's crown", 10], ["To ride the king's horse", 10]] },
+  { q: "Name something Mordechai did in the Purim story", a: [["Wouldn't bow to Haman", 40], ["Saved the king's life", 25], ["Raised Esther", 15], ["Rode the king's horse", 12], ["Wore sackcloth", 8]] },
+  { q: "Name something Queen Esther did", a: [["Went to the king uninvited", 35], ["Made a party", 25], ["Fasted", 20], ["Saved the Jews", 15], ["Told the king about Haman", 5]] },
+  { q: "Name something King Achashverosh is known for", a: [["Big parties", 40], ["Being foolish", 20], ["Changing his mind", 15], ["His crown", 10], ["Sending away Vashti", 10], ["His sceptre", 5]] },
+  { q: "Name something kids dress up as on Purim besides a Purim character", a: [["A clown", 25], ["A policeman", 20], ["A firefighter", 15], ["A doctor", 15], ["A soldier", 13], ["An animal", 12]] },
+  { q: "Name something that goes wrong with a Purim costume", a: [["It's too hot", 30], ["It rips", 22], ["It's too small", 18], ["Lost a piece", 12], ["Paint smears", 10], ["Can't see out of it", 8]] },
+  { q: "Name something you need for a costume", a: [["A hat", 25], ["Face paint", 22], ["A wig", 18], ["A cape", 15], ["A mask", 12], ["Props", 8]] },
+  { q: "Name something kids shake during the Megillah", a: [["A grogger", 55], ["Their feet", 15], ["A rattle", 12], ["Coins", 10], ["Keys", 8]] },
+  { q: "Name something besides a grogger kids use to make noise for Haman", a: [["Stomping", 30], ["Clapping", 22], ["Banging on the table", 18], ["Cap guns", 12], ["Whistles", 10], ["Screaming", 8]] },
+  { q: "Name something hard about hearing the Megillah with kids", a: [["They're too loud", 35], ["They can't sit still", 25], ["They want candy", 15], ["It's late at night", 12], ["Costumes are uncomfortable", 8], ["They miss words", 5]] },
+  { q: "Name something you'd find in a Purim costume box", a: [["Hats", 25], ["Wigs", 22], ["Old costumes", 18], ["Face paint", 15], ["Masks", 12], ["A crown", 8]] },
+  { q: "Name something kids collect on Purim", a: [["Candy", 40], ["Mishloach manos", 25], ["Money", 15], ["Chocolate", 10], ["Nosh", 10]] },
+  { q: "Name something people do with all the leftover Purim candy", a: [["Eat it", 35], ["Give it away", 20], ["Hide it", 15], ["Save it for Pesach cleaning", 12], ["Throw it out", 10], ["Freeze it", 8]] },
+  { q: "Name something you put in a homemade mishloach manos", a: [["Cookies", 30], ["Cake", 25], ["Chocolate", 15], ["Hamantaschen", 15], ["Candy", 10], ["A drink", 5]] },
+  { q: "Name a theme for mishloach manos", a: [["Pizza", 22], ["Breakfast", 20], ["Coffee shop", 18], ["Candy store", 15], ["Ice cream", 13], ["Camping", 12]] },
+  { q: "Name something you put mishloach manos in", a: [["A basket", 30], ["A box", 25], ["A bag", 18], ["A plate", 12], ["A tray", 10], ["A cup", 5]] },
+  { q: "Name someone you give mishloach manos to", a: [["Neighbors", 30], ["Friends", 25], ["The teacher", 15], ["The rabbi", 12], ["Family", 10], ["The mailman", 8]] },
+  { q: "Name something you say when you give mishloach manos", a: [["Freilichen Purim!", 40], ["Happy Purim!", 30], ["A freilichen Purim", 15], ["Enjoy!", 10], ["Here you go", 5]] },
+  { q: "Name something that happens when the doorbell keeps ringing on Purim", a: [["Kids run to the door", 30], ["More mishloach manos", 25], ["Collectors come", 18], ["The dog barks", 12], ["Nobody hears it", 8], ["The table fills up", 7]] },
+  { q: "Name a way people deliver mishloach manos", a: [["By car", 35], ["Walking", 25], ["Sending the kids", 20], ["A delivery service", 12], ["On a bike", 8]] },
+  { q: "Name something people do on Taanis Esther", a: [["Fast", 45], ["Daven", 20], ["Prepare mishloach manos", 15], ["Cook", 10], ["Count the hours", 5], ["Give tzedakah", 5]] },
+  { q: "Name something you need for the Purim seudah", a: [["Lots of food", 30], ["Guests", 22], ["Music", 18], ["A big table", 12], ["Wine", 10], ["Challah", 8]] },
+  { q: "Name a food served at the Purim seudah", a: [["Chicken", 25], ["Meat", 22], ["Soup", 18], ["Kreplach", 15], ["Kugel", 12], ["Salads", 8]] },
+  { q: "Name a reason people eat kreplach on Purim", a: [["The filling is hidden like the miracle", 40], ["Tradition", 30], ["They're delicious", 15], ["Bubby makes them", 10], ["Hamantaschen shape", 5]] },
+  { q: "Name something kids do with their hamantaschen", a: [["Eat the filling first", 30], ["Eat the whole thing", 25], ["Give it away", 15], ["Trade it", 12], ["Leave the crust", 10], ["Hide it", 8]] },
+  { q: "Name something you need to make hamantaschen", a: [["Dough", 35], ["Filling", 25], ["A cup to cut circles", 15], ["Flour", 12], ["A rolling pin", 8], ["An oven", 5]] },
+  { q: "Name a reason hamantaschen open in the oven", a: [["Didn't pinch hard enough", 40], ["Too much filling", 25], ["Dough too thin", 15], ["Oven too hot", 12], ["Rushed", 8]] },
+  { q: "Name something you'd see on the street on Purim", a: [["People in costumes", 35], ["Cars delivering", 20], ["Music trucks", 15], ["Collectors", 12], ["Traffic", 10], ["Kids running", 8]] },
+  { q: "Name something a tzedakah collector does on Purim", a: [["Rings the doorbell", 30], ["Sings", 25], ["Dances", 18], ["Gives a bracha", 15], ["Comes in a group", 7], ["Wears a costume", 5]] },
+  { q: "Name something kids put on their Purim list", a: [["Costume", 30], ["Grogger", 22], ["Candy", 18], ["Face paint", 12], ["Mishloach manos ideas", 10], ["Friends to visit", 8]] },
+  { q: "Name something that's upside down on Purim", a: [["Everything", 30], ["Venahafoch hu", 25], ["The costumes", 15], ["The house", 12], ["The rules", 10], ["The schedule", 8]] },
+  { q: "Name something kids say when they see their costume", a: [["Wow!", 30], ["I love it!", 25], ["It's too big", 15], ["I wanted a different one", 12], ["It's itchy", 10], ["Can I wear it now?", 8]] },
+  { q: "Name something on a Purim party invitation", a: [["Come in costume", 35], ["The time", 20], ["The address", 15], ["Music", 12], ["Food", 10], ["A theme", 8]] },
+  { q: "Name a Purim song", a: [["Shoshanas Yaakov", 35], ["Utzu Eitzah", 22], ["Chag Purim", 18], ["Mishenichnas Adar", 15], ["LaYehudim Haysa Orah", 10]] },
+  { q: "Name a word from the Megillah everyone knows", a: [["Haman", 30], ["Mordechai", 25], ["Shushan", 15], ["Achashverosh", 12], ["Esther", 10], ["Venahafoch hu", 8]] },
+  { q: "Name the city where the Purim story happened", a: [["Shushan", 75], ["Persia", 15], ["Paras", 6], ["Babylon", 4]] },
+  { q: "Name something the king gave Mordechai", a: [["His ring", 30], ["Royal clothes", 25], ["A horse ride", 20], ["Haman's house", 15], ["A big job", 10]] },
+  { q: "Name something Haman built", a: [["Gallows", 60], ["A tall tree", 20], ["A plan", 12], ["Trouble", 8]] },
+  { q: "Name something kids act out in a Purim shpiel", a: [["Haman", 30], ["The king", 25], ["Esther", 18], ["Mordechai on the horse", 15], ["The party", 7], ["Bowing", 5]] },
+  { q: "Name something you'd find at a Purim carnival", a: [["Games", 30], ["Prizes", 22], ["Cotton candy", 15], ["A bouncy castle", 15], ["Face painting", 10], ["Music", 8]] },
+  { q: "Name something kids trade after Purim", a: [["Candy", 40], ["Chocolate", 25], ["Chips", 15], ["Lollipops", 10], ["Toys from mishloach manos", 10]] },
+  { q: "Name something you do the day after Purim", a: [["Sleep late", 30], ["Clean up", 25], ["Eat leftover candy", 18], ["Shushan Purim", 12], ["Count the mishloach manos", 8], ["Recover", 7]] },
+  { q: "Name something the house is full of after Purim", a: [["Candy", 30], ["Wrappers", 22], ["Baskets", 18], ["Cellophane", 12], ["Costumes", 10], ["Crumbs", 8]] },
+  { q: "Name something parents say on Purim", a: [["Not more candy!", 30], ["Put your costume on", 22], ["Who is this from?", 18], ["Take this to the neighbor", 15], ["Be careful crossing", 10], ["Freilichen Purim!", 5]] },
+  { q: "Name something kids do with face paint", a: [["Draw a mustache", 30], ["Paint their whole face", 22], ["Get it everywhere", 18], ["Paint a beard", 12], ["Draw a flag", 10], ["Paint their siblings", 8]] },
+  { q: "Name a costume for a baby", a: [["A bear", 25], ["A pumpkin", 20], ["A bumblebee", 18], ["A clown", 15], ["A lamb", 12], ["A lion", 10]] },
+  { q: "Name a group costume for a whole family", a: [["Purim characters", 25], ["A sports team", 20], ["A box of crayons", 18], ["Animals", 15], ["Chefs", 12], ["Royal family", 10]] },
+  { q: "Name something hidden in the Purim story", a: [["Hashem's name", 40], ["Esther's identity", 30], ["The miracle", 15], ["Mordechai's good deed", 10], ["Haman's plan", 5]] },
+  { q: "Name something that makes Purim the happiest day", a: [["Costumes", 25], ["Candy", 22], ["Family", 18], ["Music", 15], ["Giving gifts", 12], ["The seudah", 8]] },
+];
+
+export const PACKS = { family: "Family holidays", chanuka: "Chanuka", yomtov: "Yom Tov", shabbos: "Shabbos table", purim: "Purim", chasidish: "Chasidish", kids: "Kids (funny)" };
 // One list; each question knows its deck.
 export const QUESTIONS = [
   ...FAMILY.map((x) => ({ ...x, p: "family" })),
@@ -300,4 +353,5 @@ export const QUESTIONS = [
   ...KIDS.map((x) => ({ ...x, p: "kids" })),
   ...YOMTOV.map((x) => ({ ...x, p: "yomtov" })),
   ...SHABBOS.map((x) => ({ ...x, p: "shabbos" })),
+  ...PURIM.map((x) => ({ ...x, p: "purim" })),
 ];
