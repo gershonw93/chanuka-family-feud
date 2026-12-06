@@ -241,6 +241,11 @@ a.chip { text-decoration: none; display: inline-block; }
 .key-row.done .key-n { color: var(--muted); }
 .key-t { min-width: 0; overflow-wrap: anywhere; }
 .key-row b { font-family: var(--display); font-weight: 400; color: var(--blue); }
+.remote-next { text-align: center; color: var(--muted); margin: -4px 0 0; }
+.remote-next b { color: var(--gold); }
+.remote-pick { background: rgba(0,0,0,.2); border-radius: 14px; padding: 8px 10px; }
+.remote-pick summary { cursor: pointer; font-weight: 700; padding: 6px 2px; }
+.remote-pick .key-row { grid-template-columns: 1fr auto; width: 100%; margin-top: 8px; font-size: .95rem; }
 .remote-scores { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: center; color: var(--muted); font-weight: 600; }
 .remote-scores b { color: var(--gold); font-family: var(--display); font-weight: 400; }
 .stakes { display: flex; flex-direction: column; gap: 10px; background: rgba(0,0,0,.22); border-radius: 16px; padding: 14px; }
@@ -523,7 +528,7 @@ a.chip { text-decoration: none; display: inline-block; }
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
 <script>
-window.LF_BACKEND = {"url":"https://tcnhhjakjdyzozbwnbqy.supabase.co","key":"sb_publishable_8svqqYi_4Tl8dFRuDv7fqA_3sEmrqZb"}; window.LF_BUILD = "mxb6qdw3";
+window.LF_BACKEND = {"url":"https://tcnhhjakjdyzozbwnbqy.supabase.co","key":"sb_publishable_8svqqYi_4Tl8dFRuDv7fqA_3sEmrqZb"}; window.LF_BUILD = "mxba80tp";
 (() => {
   var __create = Object.create;
   var __defProp = Object.defineProperty;
@@ -4373,6 +4378,17 @@ window.LF_BACKEND = {"url":"https://tcnhhjakjdyzozbwnbqy.supabase.co","key":"sb_
     })();
     const nextMineId = mineSeq.find((id) => !(s.usedMine || []).includes(id));
     const nextMine = library.find((it) => it.id === nextMineId);
+    const mineQueue = mineSeq.filter((id) => !(s.usedMine || []).includes(id)).slice(0, 80).map((id) => {
+      var _a2;
+      return { id, q: clean((_a2 = library.find((it) => it.id === id)) == null ? void 0 : _a2.q, 120) };
+    });
+    const mineQueueKey = JSON.stringify(mineQueue);
+    useEffect(() => {
+      if (!libLoaded || JSON.stringify(sRef.current.mineQueue || []) === mineQueueKey) return;
+      commit((d) => {
+        d.mineQueue = JSON.parse(mineQueueKey);
+      }, { noUndo: true });
+    }, [mineQueueKey, libLoaded]);
     const nextRound = (kind) => {
       if ((kind === "custom" || kind === "open") && !clean(custom, 120)) return;
       if (kind === "mine" && !nextMine) return;
@@ -4566,6 +4582,9 @@ window.LF_BACKEND = {"url":"https://tcnhhjakjdyzozbwnbqy.supabase.co","key":"sb_
             if (q) commit((d) => beginRound(d, "open", { text: q }));
           } else if (c.arg === "mine") {
             if (nextMine) commit((d) => beginRound(d, "mine", { item: nextMine }));
+          } else if (c.arg === "pick") {
+            const it = library.find((x) => x.id === c.id);
+            if (it) commit((d) => beginRound(d, "mine", { item: it }));
           } else if (c.arg === "builtin" || c.arg === "survey") commit((d) => beginRound(d, c.arg, {}));
           break;
         case "closeSurvey":
@@ -5765,7 +5784,7 @@ window.LF_BACKEND = {"url":"https://tcnhhjakjdyzozbwnbqy.supabase.co","key":"sb_
       main = /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", { className: "remote-status" }, activeIds(s).length, " players joined"), /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: () => cmd("start"), disabled: activeIds(s).length < 2 }, "Start the game"));
     } else if (s.phase === "pick" || s.phase === "roundEnd") {
       const last = s.roundNo >= s.settings.rounds && s.phase === "roundEnd";
-      main = /* @__PURE__ */ React.createElement(React.Fragment, null, s.last && /* @__PURE__ */ React.createElement("p", { className: "remote-status" }, /* @__PURE__ */ React.createElement(LastResult, { s })), hiddenLeft > 0 && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", { className: "text-center" }, hiddenLeft, " ", hiddenLeft === 1 ? "answer" : "answers", " nobody found. Tap one in the key to show it, or:"), /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: () => cmd("revealRest") }, "Reveal the rest, one by one")), hiddenLeft > 0 ? null : last ? /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: () => cmd("finish") }, "Crown the winner") : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", { className: "setting-label" }, "Round ", s.roundNo + 1), /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: () => cmd("next", "mine") }, "My next question"), /* @__PURE__ */ React.createElement("form", { className: "flex gap-2", onSubmit: (e) => {
+      main = /* @__PURE__ */ React.createElement(React.Fragment, null, s.last && /* @__PURE__ */ React.createElement("p", { className: "remote-status" }, /* @__PURE__ */ React.createElement(LastResult, { s })), hiddenLeft > 0 && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", { className: "text-center" }, hiddenLeft, " ", hiddenLeft === 1 ? "answer" : "answers", " nobody found. Tap one in the key to show it, or:"), /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: () => cmd("revealRest") }, "Reveal the rest, one by one")), hiddenLeft > 0 ? null : last ? /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: () => cmd("finish") }, "Crown the winner") : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", { className: "setting-label" }, "Round ", s.roundNo + 1), (s.mineQueue || []).length > 0 && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Btn, { big: true, onClick: () => cmd("next", "mine") }, "My next question"), /* @__PURE__ */ React.createElement("p", { className: "remote-next" }, "Up next: ", /* @__PURE__ */ React.createElement("b", null, "\u201C", s.mineQueue[0].q, "\u201D")), s.mineQueue.length > 1 && /* @__PURE__ */ React.createElement("details", { className: "remote-pick" }, /* @__PURE__ */ React.createElement("summary", null, "Choose a different question (", s.mineQueue.length, " left)"), s.mineQueue.map((it) => /* @__PURE__ */ React.createElement("button", { key: it.id, type: "button", className: "key-row", onClick: () => cmd("next", "pick", { id: it.id }) }, /* @__PURE__ */ React.createElement("span", { className: "key-t" }, it.q), /* @__PURE__ */ React.createElement("b", null, "Play"))))), /* @__PURE__ */ React.createElement("form", { className: "flex gap-2", onSubmit: (e) => {
         e.preventDefault();
         if (clean(ask)) {
           cmd("next", "ask", { text: clean(ask, 120) });

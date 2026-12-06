@@ -1364,6 +1364,14 @@ function Host({ db, room, code, initial, onExit }) {
   })();
   const nextMineId = mineSeq.find((id) => !(s.usedMine || []).includes(id));
   const nextMine = library.find((it) => it.id === nextMineId);
+  // The remote shows what's up next and lets the host pick a different saved question.
+  const mineQueue = mineSeq.filter((id) => !(s.usedMine || []).includes(id)).slice(0, 80)
+    .map((id) => ({ id, q: clean(library.find((it) => it.id === id)?.q, 120) }));
+  const mineQueueKey = JSON.stringify(mineQueue);
+  useEffect(() => {
+    if (!libLoaded || JSON.stringify(sRef.current.mineQueue || []) === mineQueueKey) return;
+    commit((d) => { d.mineQueue = JSON.parse(mineQueueKey); }, { noUndo: true });
+  }, [mineQueueKey, libLoaded]);
   const nextRound = (kind) => {
     if ((kind === "custom" || kind === "open") && !clean(custom, 120)) return;
     if (kind === "mine" && !nextMine) return;
@@ -1495,6 +1503,7 @@ function Host({ db, room, code, initial, onExit }) {
         if (st.phase !== "pick" && st.phase !== "roundEnd") break;
         if (c.arg === "ask") { const q = clean(c.text, 120); if (q) commit((d) => beginRound(d, "open", { text: q })); }
         else if (c.arg === "mine") { if (nextMine) commit((d) => beginRound(d, "mine", { item: nextMine })); }
+        else if (c.arg === "pick") { const it = library.find((x) => x.id === c.id); if (it) commit((d) => beginRound(d, "mine", { item: it })); }
         else if (c.arg === "builtin" || c.arg === "survey") commit((d) => beginRound(d, c.arg, {}));
         break;
       case "closeSurvey": if (st.phase === "survey") finishSurvey(true); break;
@@ -3578,7 +3587,22 @@ function Remote({ db, code, pin, onLeave }) {
         {hiddenLeft > 0 ? null : last ? <Btn big onClick={() => cmd("finish")}>Crown the winner</Btn> : (
           <>
             <p className="setting-label">Round {s.roundNo + 1}</p>
-            <Btn big onClick={() => cmd("next", "mine")}>My next question</Btn>
+            {(s.mineQueue || []).length > 0 && (
+              <>
+                <Btn big onClick={() => cmd("next", "mine")}>My next question</Btn>
+                <p className="remote-next">Up next: <b>“{s.mineQueue[0].q}”</b></p>
+                {s.mineQueue.length > 1 && (
+                  <details className="remote-pick">
+                    <summary>Choose a different question ({s.mineQueue.length} left)</summary>
+                    {s.mineQueue.map((it) => (
+                      <button key={it.id} type="button" className="key-row" onClick={() => cmd("next", "pick", { id: it.id })}>
+                        <span className="key-t">{it.q}</span><b>Play</b>
+                      </button>
+                    ))}
+                  </details>
+                )}
+              </>
+            )}
             <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (clean(ask)) { cmd("next", "ask", { text: clean(ask, 120) }); setAsk(""); } }}>
               <input id="remote-ask" className="input" value={ask} maxLength={120} onChange={(e) => setAsk(e.target.value)} placeholder="Type a question to ask" />
               <button type="submit" className="btn btn-gold" disabled={!clean(ask)}>Ask</button>
