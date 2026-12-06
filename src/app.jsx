@@ -66,6 +66,15 @@ const nameOf = (s, pid) => {
 };
 const sideOf = (s, pid) => (s.settings.mode === "teams" ? teamOf(s, pid) || "A" : pid);
 const teamName = (s, t) => clean(s?.teamNames?.[t], 24) || TEAMS[t]?.name || "A team";
+// Which team is up right now (teams mode): the face-off answerer's team, the guessing team, or the stealing team.
+function guessingSide(s) {
+  if (s.settings?.mode !== "teams") return null;
+  if (s.phase === "round") return s.control || null;
+  if (s.phase === "steal") return s.stealSide || null;
+  if (s.phase === "faceoff" && s.face && (s.face.stage === "answer1" || s.face.stage === "answer2") && s.face.answering) return teamOf(s, s.face.answering);
+  return null;
+}
+const turnWord = (s) => (s.phase === "steal" ? "can steal!" : s.phase === "faceoff" ? "is answering" : "is guessing");
 const sideName = (s, side) => (s.settings.mode === "teams" ? teamName(s, side) : nameOf(s, side));
 function LastResult({ s }) {
   const L = s.last;
@@ -1393,6 +1402,13 @@ function Host({ db, room, code, initial, onExit }) {
       if (d.strikes >= 3) d.strikes = 0;
       d.note = `${sideName(d, side)} has control`;
     }),
+    // The host decides which team is up. During a steal it switches the stealing team.
+    setGuessing: (side) => {
+      const cur = sRef.current;
+      if (guessingSide(cur) === side) return;
+      if (cur.phase === "steal") commit((d) => { d.stealSide = side; d.control = side === "A" ? "B" : "A"; d.controlPid = null; d.note = `${sideName(d, side)} can steal with one answer`; });
+      else act.giveControlTo(side);
+    },
     awardBank: (side) => commit((d) => endRound(d, side, "host", playersRef.current)),
     revealFree: (i) => commit((d) => { if (d.board[i] && !d.board[i].r) { d.board[i].r = true; d.board[i].late = true; d.fx = fx("flip"); } }),
     setStrikes: (n) => commit((d) => {
@@ -1497,6 +1513,7 @@ function Host({ db, room, code, initial, onExit }) {
       case "reveal": revealLate(Number(c.arg)); break;
       case "revealRest": revealRest(); break;
       case "pass": if (st.phase === "round") passControl(); break;
+      case "guess": if ((c.arg === "A" || c.arg === "B") && ["faceoff", "round", "steal"].includes(st.phase) && st.settings.mode === "teams") act.setGuessing(c.arg); break;
       case "nobody": if (st.phase === "faceoff" && st.openQ) nobodyGotIt(); break;
       case "start": if (st.phase === "lobby" && activeIds(st).length >= 2) startGame(); break;
       case "next":
@@ -1743,7 +1760,7 @@ function Host({ db, room, code, initial, onExit }) {
   // Scores column(s)
   const st = standings(s);
   const ScoreBox = ({ side }) => (
-    <div className={"score-box " + (isTeams ? TEAMS[side].cls : "") + (s.control === side && (s.phase === "round" || s.phase === "steal") ? " in-control" : "") + (s.stealSide === side && s.phase === "steal" ? " stealing" : "")}>
+    <div className={"score-box " + (isTeams ? TEAMS[side].cls : "") + (s.control === side && s.phase === "round" ? " in-control" : "") + (s.stealSide === side && s.phase === "steal" ? " stealing" : "")}>
       <div className="score-name">{sideName(s, side)}</div>
       <div className="score-num">{s.scores[side] || 0}</div>
       {isTeams && <div className="score-members">{ids.filter((p) => teamOf(s, p) === side && !isTablet(s, p)).map((p) => nameOf(s, p)).join(" · ")}</div>}
@@ -1760,6 +1777,15 @@ function Host({ db, room, code, initial, onExit }) {
     else if (s.phase === "steal") stealAnswer(i);
   };
 
+  const upSide = guessingSide(s);
+  const teamSwitch = isTeams ? (
+    <div className="team-switch" role="group" aria-label="Who's guessing">
+      <span>Who's up:</span>
+      {["A", "B"].map((side) => (
+        <button key={side} type="button" className={TEAMS[side].cls + (upSide === side ? " on" : "")} onClick={() => act.setGuessing(side)}>{sideName(s, side)}</button>
+      ))}
+    </div>
+  ) : null;
   let controls = null;
   let status = null;
   if (s.phase === "pick" || s.phase === "roundEnd") {
@@ -1893,7 +1919,7 @@ function Host({ db, room, code, initial, onExit }) {
   } else if (s.phase === "round") {
     status = (
       <div className="status-big">
-        <span className="gold">{sideName(s, s.control)}</span> is guessing
+        {!upSide && <><span className="gold">{sideName(s, s.control)}</span> is guessing</>}
         <Strikes n={s.strikes} />
       </div>
     );
@@ -1902,18 +1928,20 @@ function Host({ db, room, code, initial, onExit }) {
         <span className="note">{tabletMode(s) ? "Say the answers out loud. Tap the card when it's right." : "Phones type the answers. You can also tap a card."}</span>
         <Btn kind="red" big onClick={roundStrike}>Strike</Btn>
         {s.strikes === 0 && s.board.filter((c) => c.r).length <= 1 && <Btn kind="ghost" onClick={passControl}>Pass to {sideName(s, otherSide(s, s.control))}</Btn>}
+        {teamSwitch}
       </div>
     );
   } else if (s.phase === "steal") {
     status = (
       <div className="status-big">
-        <span className="gold">{sideName(s, s.stealSide)}</span>, one guess to steal {s.bank} points!
+        {upSide ? <>One guess to steal {s.bank} points!</> : <><span className="gold">{sideName(s, s.stealSide)}</span>, one guess to steal {s.bank} points!</>}
       </div>
     );
     controls = (
       <div className="flex gap-3 flex-wrap items-center">
         <span className="note">Tap the card if they got it.</span>
         <Btn kind="red" big onClick={() => stealAnswer(-1)}>Steal missed</Btn>
+        {teamSwitch}
       </div>
     );
   }
@@ -1947,7 +1975,8 @@ function Host({ db, room, code, initial, onExit }) {
 
   const showBoard = s.board.length > 0 && (s.phase === "faceoff" || s.phase === "round" || s.phase === "steal" || s.phase === "roundEnd");
   return (
-    <div className="screen host">
+    <div className={"screen host" + (upSide ? " turn " + TEAMS[upSide].cls : "")}>
+      {upSide && <div className="turn-glow" aria-hidden="true" />}
       {header}
       {syncBanner}
       <StrikeOverlay n={xs?.n} k={xs?.k} />
@@ -1965,6 +1994,11 @@ function Host({ db, room, code, initial, onExit }) {
       <main className={"game " + (isTeams ? "teams" : "solo")}>
         {isTeams && <ScoreBox side="A" />}
         <section className={"stage" + (s.openQ && s.phase === "faceoff" ? " open" : "")}>
+          {upSide && (
+            <div className={"turn-banner " + TEAMS[upSide].cls} key={upSide + s.phase}>
+              <span className="turn-dot" />{sideName(s, upSide)} {turnWord(s)}<span className="turn-dot" />
+            </div>
+          )}
           {s.question && s.phase !== "pick" && <h1 className="question">{s.question}</h1>}
           {s.openQ && s.phase === "faceoff" && <div className="worth">Buzz in and say your answer · worth {s.settings.openPts || 10} points</div>}
           {showBoard ? (
@@ -3528,7 +3562,7 @@ function Remote({ db, code, pin, onLeave }) {
   };
 
   const shell = (body) => (
-    <div className="screen phone remote">
+    <div className={"screen phone remote" + (s && guessingSide(s) ? " turn " + TEAMS[guessingSide(s)].cls : "")}>
       <header className="phone-header">
         <span className="display brand-sm">Host remote</span>
         <span className="muted text-sm">Game {code}</span>
@@ -3565,6 +3599,7 @@ function Remote({ db, code, pin, onLeave }) {
   const hiddenLeft = s.phase === "roundEnd" ? s.board.filter((c) => !c.r).length : 0;
   const st = standings(s);
   const typedRec = answering ? players[f.answering] : null;
+  const upSide = guessingSide(s);
   const typedNow = typedRec && s.turn && typedRec.answer && typedRec.answer.id === s.turn.id ? clean(typedRec.answer.text, 40) : "";
 
   let main = null;
@@ -3657,7 +3692,7 @@ function Remote({ db, code, pin, onLeave }) {
   } else if (s.phase === "round") {
     main = (
       <>
-        <p className="remote-status">{sideName(s, s.control)} is guessing · {s.strikes} {s.strikes === 1 ? "strike" : "strikes"}</p>
+        <p className="remote-status">{upSide ? "" : `${sideName(s, s.control)} is guessing · `}{s.strikes} {s.strikes === 1 ? "strike" : "strikes"}</p>
         <Btn kind="red" big onClick={() => cmd("strike")}>Strike</Btn>
         {s.strikes === 0 && s.board.filter((c) => c.r).length <= 1 && <Btn kind="ghost" onClick={() => cmd("pass")}>Pass to {sideName(s, otherSide(s, s.control))}</Btn>}
       </>
@@ -3705,7 +3740,16 @@ function Remote({ db, code, pin, onLeave }) {
           <Btn big onClick={() => cmd("undo")}>Undo: they answered in time</Btn>
         </div>
       )}
+      {upSide && <div className={"turn-banner small " + TEAMS[upSide].cls}><span className="turn-dot" />{sideName(s, upSide)} {turnWord(s)}<span className="turn-dot" /></div>}
       <div className="remote-actions">{s.typed?.verdict === "pending" && ["faceoff", "round", "steal"].includes(s.phase) ? null : main}</div>
+      {s.settings.mode === "teams" && ["faceoff", "round", "steal"].includes(s.phase) && (
+        <div className="team-switch big" role="group" aria-label="Who's guessing">
+          <span>Who's up? Tap to switch</span>
+          {["A", "B"].map((side) => (
+            <button key={side} type="button" className={TEAMS[side].cls + (upSide === side ? " on" : "")} onClick={() => cmd("guess", side)}>{sideName(s, side)}</button>
+          ))}
+        </div>
+      )}
       {s.board.length > 0 && s.phase !== "pick" && (
         <div className="answer-key">
           <p className="setting-label">Answer key{canTap ? (s.phase === "roundEnd" ? " · tap to show on the main screen" : " · tap to flip") : ""}</p>

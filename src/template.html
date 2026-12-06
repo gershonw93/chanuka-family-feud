@@ -511,6 +511,24 @@ a.chip { text-decoration: none; display: inline-block; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Whose turn: the whole main screen glows in the team's color. */
+.screen.turn { background-image: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--team) 38%, transparent), transparent 70%), radial-gradient(ellipse at 50% 100%, color-mix(in srgb, var(--team) 30%, transparent), transparent 65%); transition: background-image .4s; }
+.turn-glow { position: fixed; inset: 0; pointer-events: none; z-index: 5; box-shadow: inset 0 0 0 14px var(--team), inset 0 0 160px 30px color-mix(in srgb, var(--team) 70%, transparent); animation: turnPulse 1.6s ease-in-out infinite; }
+@keyframes turnPulse { 50% { box-shadow: inset 0 0 0 14px var(--team), inset 0 0 90px 10px color-mix(in srgb, var(--team) 45%, transparent); } }
+.turn-banner { align-self: center; display: inline-flex; align-items: center; gap: .6em; background: linear-gradient(180deg, var(--team), var(--team-dark)); color: #fff; font-family: var(--display); font-size: clamp(1.3rem, 2.5vw, 2.7rem); padding: .1em 1em; border-radius: 999px; box-shadow: 0 0 0 4px rgba(255,255,255,.85), 0 0 50px var(--team); text-shadow: 0 3px 0 rgba(0,0,0,.35); animation: turnIn .45s cubic-bezier(.2,1.6,.4,1); margin-bottom: .2em; text-align: center; }
+.turn-banner.small { font-size: 1.5rem; padding: .25em .9em; width: 100%; justify-content: center; }
+.turn-dot { width: .45em; height: .45em; border-radius: 50%; background: #fff; box-shadow: 0 0 12px #fff; flex: 0 0 auto; }
+@keyframes turnIn { from { transform: scale(.5); opacity: 0; } }
+.team-word { color: var(--team, var(--gold)); }
+.screen.turn .score-box:not(.in-control):not(.stealing) { opacity: .45; filter: saturate(.5); transform: scale(.96); }
+.score-box.stealing { box-shadow: 0 0 0 4px var(--team, var(--red)), 0 0 60px var(--team, var(--red)); transform: scale(1.03); }
+.team-switch { display: inline-flex; align-items: center; gap: 6px; background: rgba(0,0,0,.3); border-radius: 999px; padding: 4px 4px 4px 12px; font-weight: 700; color: var(--muted); }
+.team-switch button { border: 2px solid var(--team); background: transparent; color: var(--team); font-weight: 800; padding: .45em 1em; border-radius: 999px; cursor: pointer; font-size: 1rem; }
+.team-switch button.on { background: var(--team); color: #fff; box-shadow: 0 0 16px var(--team); }
+.team-switch.big { display: grid; grid-template-columns: 1fr 1fr; border-radius: 16px; padding: 10px; gap: 8px; }
+.team-switch.big > span { grid-column: 1 / -1; text-align: center; }
+.team-switch.big button { font-size: 1.2rem; padding: .8em .5em; border-radius: 14px; }
 </style>
 <div id="root"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
