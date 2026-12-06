@@ -591,6 +591,14 @@ a.chip { text-decoration: none; display: inline-block; }
 .answer-clock.xl span { font-size: clamp(4.5rem, 19vh, 12rem); width: 86%; height: 86%; }
 .big-clock-wrap .answer-clock { --c: var(--team, var(--gold)); }
 .big-clock-wrap .answer-clock.hurry { --c: #ff4d57; }
+
+/* Remote: full-screen "they answered" button while the answer clock runs */
+.remote-big { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.2vh; padding: 20px 16px; background: radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--team, var(--blue)) 55%, #050c2c), #050c2c 80%); animation: turnIn .3s ease-out; }
+.remote-big-name { font-size: 2.4rem; margin: 0; color: #fff; text-align: center; text-shadow: 0 3px 0 rgba(0,0,0,.35); }
+.remote-big-btn { width: min(78vw, 46vh); aspect-ratio: 1; border-radius: 50%; border: 6px solid #fff; background: radial-gradient(circle at 40% 30%, #ffe48a, var(--gold) 55%, var(--gold-deep)); color: var(--ink); font-family: var(--display); font-size: 2rem; line-height: 1.05; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; box-shadow: 0 10px 0 rgba(0,0,0,.35), 0 0 60px rgba(245,197,66,.6); cursor: pointer; touch-action: manipulation; }
+.remote-big-btn:active { transform: translateY(6px); box-shadow: 0 4px 0 rgba(0,0,0,.35), 0 0 40px rgba(245,197,66,.6); }
+.remote-big-hand { font-size: 4rem; line-height: 1; }
+.remote-big-btn small { font-family: var(--body); font-weight: 700; font-size: 1rem; opacity: .75; }
 </style>
 <div id="root"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>

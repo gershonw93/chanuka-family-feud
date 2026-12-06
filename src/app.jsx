@@ -1570,6 +1570,11 @@ function Host({ db, room, code, initial, onExit }) {
       d.settings.playMode = setup.playMode;
       d.settings.shuffleMine = setup.shuffle !== false;
       d.lineup = { A: setup.lineupA, B: setup.lineupB };
+      d.settings.openPts = setup.openPts;
+      d.settings.buzzMode = setup.buzzMode;
+      d.settings.answerSec = setup.answerSec;
+      d.settings.judgeMode = setup.judgeMode;
+      d.settings.surveySec = setup.surveySec;
       if (setup.playMode === "tablets") d.settings.mode = "teams";
       d.setupApplied = true;
     }, { noUndo: true });
@@ -2253,7 +2258,7 @@ function SharedGame({ db, setId, onDone, onCancel, account }) {
   );
 }
 
-const defaultSetup = () => ({ title: "", teamA: TEAMS.A.name, teamB: TEAMS.B.name, rounds: 6, mode: "teams", pack: "family", playMode: "phones", shuffle: true, lineupA: [], lineupB: [] });
+const defaultSetup = () => ({ title: "", teamA: TEAMS.A.name, teamB: TEAMS.B.name, rounds: 6, mode: "teams", pack: "family", playMode: "phones", shuffle: true, lineupA: [], lineupB: [], openPts: 10, buzzMode: "random", answerSec: 7, judgeMode: null, surveySec: 30 });
 function cleanSetup(g) {
   const d = defaultSetup();
   if (!g || typeof g !== "object") return d;
@@ -2267,6 +2272,11 @@ function cleanSetup(g) {
     shuffle: g.shuffle !== false,
     lineupA: cleanNames(g.lineupA),
     lineupB: cleanNames(g.lineupB),
+    openPts: [5, 10, 20, 50, 100].includes(g.openPts) ? g.openPts : d.openPts,
+    buzzMode: ["random", "tap", "instant"].includes(g.buzzMode) ? g.buzzMode : d.buzzMode,
+    answerSec: [5, 7, 10, 15, 0].includes(g.answerSec) ? g.answerSec : d.answerSec,
+    judgeMode: g.judgeMode === "host" || g.judgeMode === "auto" ? g.judgeMode : null,
+    surveySec: [15, 30, 45, 60].includes(g.surveySec) ? g.surveySec : d.surveySec,
     mode: g.mode === "solo" ? "solo" : "teams",
   };
 }
@@ -2907,6 +2917,50 @@ function Prep({ db, onBack, onHost, account, initialSetId }) {
                 <button type="button" className={setup.mode === "solo" ? "on" : ""} onClick={() => saveSetup({ mode: "solo" })}>Everyone for themselves</button>
               </div>
             </div>
+            <div className="setting">
+              <span className="setting-label">Buzzers open</span>
+              <div className="seg">
+                <button type="button" className={setup.buzzMode === "random" ? "on" : ""} onClick={() => saveSetup({ buzzMode: "random" })}>By surprise, 6 to 9 seconds after the question</button>
+                <button type="button" className={setup.buzzMode === "tap" ? "on" : ""} onClick={() => saveSetup({ buzzMode: "tap" })}>When I tap Open buzzers</button>
+                <button type="button" className={setup.buzzMode === "instant" ? "on" : ""} onClick={() => saveSetup({ buzzMode: "instant" })}>Right away</button>
+              </div>
+            </div>
+            <div className="setting">
+              <span className="setting-label">Time to answer after buzzing in</span>
+              <div className="seg">
+                {[5, 7, 10, 15, 0].map((n) => (
+                  <button key={n} type="button" className={setup.answerSec === n ? "on" : ""} onClick={() => saveSetup({ answerSec: n })}>{n ? `${n} seconds` : "No limit"}</button>
+                ))}
+              </div>
+            </div>
+            <div className="setting">
+              <span className="setting-label">Points for a correct buzz-in answer (questions without a board)</span>
+              <div className="seg">
+                {[5, 10, 20, 50, 100].map((n) => (
+                  <button key={n} type="button" className={setup.openPts === n ? "on" : ""} onClick={() => saveSetup({ openPts: n })}>{n}</button>
+                ))}
+              </div>
+            </div>
+            {setup.playMode !== "tablets" && (
+              <>
+                <div className="setting">
+                  <span className="setting-label">Typed answers</span>
+                  <div className="seg">
+                    <button type="button" className={!setup.judgeMode ? "on" : ""} onClick={() => saveSetup({ judgeMode: null })}>I check them when my remote is connected</button>
+                    <button type="button" className={setup.judgeMode === "host" ? "on" : ""} onClick={() => saveSetup({ judgeMode: "host" })}>Always let me check</button>
+                    <button type="button" className={setup.judgeMode === "auto" ? "on" : ""} onClick={() => saveSetup({ judgeMode: "auto" })}>Always check automatically</button>
+                  </div>
+                </div>
+                <div className="setting">
+                  <span className="setting-label">Family survey time</span>
+                  <div className="seg">
+                    {[15, 30, 45, 60].map((n) => (
+                      <button key={n} type="button" className={setup.surveySec === n ? "on" : ""} onClick={() => saveSetup({ surveySec: n })}>{n} seconds</button>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
           </div>
           <p className="muted text-sm">Saved automatically. When you host from this device, the game starts with these settings.</p>
         </section>
@@ -3689,6 +3743,7 @@ function Remote({ db, code, pin, onLeave }) {
   const { state: s, status, hostNow } = useRoomState(db, code, true);
   const players = usePlayers(db, null, code, false);
   const [ask, setAsk] = useState("");
+  const [hideBig, setHideBig] = useState(null);
   const [waitedLong, setWaitedLong] = useState(false);
   const send = useCallback((patch) => {
     const next = { ...recRef.current, ...patch, v: Math.max((recRef.current.v || 0) + 1, Date.now()), ts: Date.now() };
@@ -3820,6 +3875,21 @@ function Remote({ db, code, pin, onLeave }) {
             <p className="muted text-sm text-center">Or tap the answer below if you already know it.</p>
           </>
         )}
+        {answering && f.deadline && !f.answered && hideBig !== f.deadline && (() => {
+          const side = s.settings.mode === "teams" ? teamOf(s, f.answering) : null;
+          return (
+            <div className={"remote-big " + (side ? TEAMS[side].cls : "")} role="dialog" aria-label="Answer timer">
+              <p className="remote-big-name display">{nameOf(s, f.answering)}</p>
+              <AnswerClock deadline={f.deadline} now={hostNow} total={answerSec(s)} size="lg" />
+              <button type="button" className="remote-big-btn" onClick={() => cmd("answered")}>
+                <span className="remote-big-hand">✋</span>
+                <span>They answered!</span>
+                <small>Stop the clock</small>
+              </button>
+              <button type="button" className="chip" onClick={() => setHideBig(f.deadline)}>Show the answer key instead</button>
+            </div>
+          );
+        })()}
         {answering && (!f.deadline || f.answered) && <p className="remote-status">{s.openQ ? "Right or wrong?" : "Which answer did they give?"}</p>}
         {answering && s.openQ && (!f.deadline || f.answered) && (
           <div className="remote-two">
