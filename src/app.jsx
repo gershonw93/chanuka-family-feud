@@ -59,9 +59,25 @@ const activeIds = (s) => Object.keys(s.roster || {}).filter((p) => !s.kicked?.[p
 const teamOf = (s, pid) => s.assign?.[pid] || s.roster?.[pid]?.team || null;
 const tabletMode = (s) => s.settings?.playMode === "tablets";
 const isTablet = (s, pid) => !!s.roster?.[pid]?.tablet;
+// Buzzer-tablet games can have a list of players per team; the game picks who's at each buzzer.
+const cleanNames = (arr) => [...new Set((Array.isArray(arr) ? arr : []).map((n) => clean(n, 24)).filter(Boolean))].slice(0, 40);
+const lineupOf = (s, t) => cleanNames(s.lineup?.[t]);
+const hasLineup = (s) => tabletMode(s) && (lineupOf(s, "A").length > 0 || lineupOf(s, "B").length > 0);
+// Who goes next for a team: someone who has had the fewest turns, picked at random among them.
+function pickUp(s, t, avoid) {
+  const names = lineupOf(s, t);
+  if (!names.length) return null;
+  const cnt = s.upCount || {};
+  const pool = shuffle(names).sort((a, b) => (cnt[t + ":" + a] || 0) - (cnt[t + ":" + b] || 0));
+  return pool.find((n) => n !== avoid) || pool[0];
+}
+function fixUpNext(s) {
+  s.upNext = { ...(s.upNext || {}) };
+  for (const t of ["A", "B"]) if (!lineupOf(s, t).includes(s.upNext[t])) s.upNext[t] = pickUp(s, t);
+}
 const nameOf = (s, pid) => {
   const r = s.roster?.[pid];
-  if (r?.tablet) return teamName(s, r.team);
+  if (r?.tablet) return s.face?.names?.[r.team] || teamName(s, r.team);
   return r?.name || "Someone";
 };
 const sideOf = (s, pid) => (s.settings.mode === "teams" ? teamOf(s, pid) || "A" : pid);
@@ -141,6 +157,13 @@ function setupFaceoff(s) {
   const [p1, p2] = pickFaceoff(s);
   [p1, p2].forEach((p) => { if (p) s.played[p] = (s.played[p] || 0) + 1; });
   s.face = { p1, p2, stage: "ready", first: null, answering: null };
+  if (hasLineup(s)) {
+    fixUpNext(s);
+    s.face.names = { A: s.upNext.A, B: s.upNext.B };
+    s.upCount = { ...(s.upCount || {}) };
+    for (const t of ["A", "B"]) if (s.face.names[t]) s.upCount[t + ":" + s.face.names[t]] = (s.upCount[t + ":" + s.face.names[t]] || 0) + 1;
+    s.upNext = { A: pickUp(s, "A", s.face.names.A), B: pickUp(s, "B", s.face.names.B) };
+  }
   s.buzz = { id: rid(), open: false, winner: null, times: null };
   s.phase = "faceoff";
   if (buzzMode(s) === "instant" && p1 && p2) {
@@ -510,6 +533,58 @@ function BoardCard({ i, card, onTap, canTap, host }) {
         </span>
       </span>
     </button>
+  );
+}
+
+function LineupEditor({ names, onChange, label }) {
+  const [txt, setTxt] = useState("");
+  const add = () => {
+    const parts = txt.split(/[,\n]/).map((n) => clean(n, 24)).filter(Boolean);
+    if (!parts.length) return;
+    onChange(cleanNames([...names, ...parts]));
+    setTxt("");
+  };
+  return (
+    <div className="lineup">
+      <p className="lineup-h">Players at this buzzer {names.length > 0 && <b>{names.length}</b>}</p>
+      {names.length > 0 && (
+        <ul className="lineup-list">
+          {names.map((n) => (
+            <li key={n}>{n}<button type="button" className="player-x" aria-label={`Remove ${n}`} onClick={() => onChange(names.filter((x) => x !== n))}>×</button></li>
+          ))}
+        </ul>
+      )}
+      <form className="lineup-add" onSubmit={(e) => { e.preventDefault(); add(); }}>
+        <input className="input" value={txt} maxLength={300} onChange={(e) => setTxt(e.target.value)} placeholder="Type a name (or a few, with commas)" aria-label={`Add players to ${label}`} />
+        <button type="submit" className="btn btn-gold" disabled={!clean(txt)}>Add</button>
+      </form>
+    </div>
+  );
+}
+
+// "Next at the buzzers": who should walk up to each tablet for the next face-off.
+function NextUp({ s, onPick, onReroll, small }) {
+  const cur = s.phase === "faceoff" && s.face?.names && s.face.stage === "ready";
+  const who = cur ? s.face.names : s.upNext || {};
+  return (
+    <div className={"next-up" + (small ? " small" : "")}>
+      <span className="next-up-h">{cur ? "At the buzzers now" : "Next at the buzzers"}</span>
+      <div className="next-up-row">
+        {["A", "B"].map((t, i) => (
+          <React.Fragment key={t}>
+            {i === 1 && <span className="next-up-vs">vs</span>}
+            <label className={"next-up-p " + TEAMS[t].cls}>
+              <span className="sr-only">{teamName(s, t)} player</span>
+              <select value={who[t] || ""} onChange={(e) => onPick(t, e.target.value)} disabled={!lineupOf(s, t).length}>
+                {!lineupOf(s, t).length && <option value="">{teamName(s, t)}</option>}
+                {lineupOf(s, t).map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </label>
+          </React.Fragment>
+        ))}
+        <button type="button" className="chip" onClick={onReroll} title="Pick at random">🎲 Random</button>
+      </div>
+    </div>
   );
 }
 
@@ -1127,6 +1202,12 @@ function Host({ db, room, code, initial, onExit }) {
   const swapSlot = (slot) => commit((d) => {
     const f = d.face;
     const cur = f[slot];
+    const st = cur && isTablet(d, cur) ? teamOf(d, cur) : null;
+    if (st && f.names && lineupOf(d, st).length > 1) {
+      const names = lineupOf(d, st);
+      f.names = { ...f.names, [st]: names[(names.indexOf(f.names[st]) + 1) % names.length] };
+      return;
+    }
     const other = slot === "p1" ? f.p2 : f.p1;
     let pool = activeIds(d).filter((p) => p !== other);
     if (d.settings.mode === "teams" && cur) {
@@ -1362,6 +1443,9 @@ function Host({ db, room, code, initial, onExit }) {
     d.fx = fx("fanfare");
     const ids = library.map((it) => it.id);
     d.mineOrder = shuffleOn(d) ? shuffle(ids) : ids;
+    d.upCount = {};
+    d.upNext = {};
+    fixUpNext(d);
   });
 
   // Saved questions play in the game's order: shuffled at the start (unless the host turned it off).
@@ -1410,6 +1494,17 @@ function Host({ db, room, code, initial, onExit }) {
       else act.giveControlTo(side);
     },
     awardBank: (side) => commit((d) => endRound(d, side, "host", playersRef.current)),
+    setLineup: (t, names) => commit((d) => { d.lineup = { ...(d.lineup || {}), [t]: cleanNames(names) }; fixUpNext(d); }, { noUndo: true }),
+    // Pick who's at the buzzer: during a face-off that's not started yet it changes the current player, otherwise the next one.
+    setUp: (t, name) => commit((d) => {
+      if (!lineupOf(d, t).includes(name)) return;
+      if (d.phase === "faceoff" && d.face?.names && d.face.stage === "ready") d.face.names = { ...d.face.names, [t]: name };
+      else d.upNext = { ...(d.upNext || {}), [t]: name };
+    }, { noUndo: true }),
+    rerollUp: () => commit((d) => {
+      if (d.phase === "faceoff" && d.face?.names && d.face.stage === "ready") d.face.names = { A: pickUp(d, "A", d.face.names.A), B: pickUp(d, "B", d.face.names.B) };
+      else d.upNext = { A: pickUp(d, "A", d.upNext?.A), B: pickUp(d, "B", d.upNext?.B) };
+    }, { noUndo: true }),
     revealFree: (i) => commit((d) => { if (d.board[i] && !d.board[i].r) { d.board[i].r = true; d.board[i].late = true; d.fx = fx("flip"); } }),
     setStrikes: (n) => commit((d) => {
       d.strikes = n;
@@ -1474,6 +1569,7 @@ function Host({ db, room, code, initial, onExit }) {
       d.settings.pack = setup.pack;
       d.settings.playMode = setup.playMode;
       d.settings.shuffleMine = setup.shuffle !== false;
+      d.lineup = { A: setup.lineupA, B: setup.lineupB };
       if (setup.playMode === "tablets") d.settings.mode = "teams";
       d.setupApplied = true;
     }, { noUndo: true });
@@ -1513,6 +1609,8 @@ function Host({ db, room, code, initial, onExit }) {
       case "reveal": revealLate(Number(c.arg)); break;
       case "revealRest": revealRest(); break;
       case "pass": if (st.phase === "round") passControl(); break;
+      case "setup": if (c.arg === "A" || c.arg === "B") act.setUp(c.arg, clean(c.name, 24)); break;
+      case "reroll": act.rerollUp(); break;
       case "guess": if ((c.arg === "A" || c.arg === "B") && ["faceoff", "round", "steal"].includes(st.phase) && st.settings.mode === "teams") act.setGuessing(c.arg); break;
       case "nobody": if (st.phase === "faceoff" && st.openQ) nobodyGotIt(); break;
       case "start": if (st.phase === "lobby" && activeIds(st).length >= 2) startGame(); break;
@@ -1699,7 +1797,9 @@ function Host({ db, room, code, initial, onExit }) {
                         <p className="tablet-ok">✓ Buzzer tablet connected {tabs.length > 1 && `(${tabs.length})`}
                           <button type="button" className="player-x" aria-label="Disconnect this tablet" onClick={() => tabs.forEach(kick)}>×</button></p>
                       ) : <p className="muted">Waiting for this team's tablet…</p>;
-                    })() : <>
+                    })() : null}
+                    {tabletMode(s) && <LineupEditor names={lineupOf(s, t)} onChange={(n) => act.setLineup(t, n)} label={teamName(s, t)} />}
+                    {tabletMode(s) ? null : <>
                       <ul>{byTeam(t).filter((p) => !isTablet(s, p)).map((p) => <PlayerChip key={p} pid={p} />)}</ul>
                       {!byTeam(t).filter((p) => !isTablet(s, p)).length && <p className="muted text-sm">Nobody yet</p>}
                     </>}
@@ -1796,6 +1896,7 @@ function Host({ db, room, code, initial, onExit }) {
         {s.sharp?.length > 0 && <div className="sharp">Sharp guessers on the phones: {s.sharp.join(", ")}</div>}
       </div>
     ) : <div className="status-big">Get ready for round {s.roundNo + 1}!</div>;
+    if (hasLineup(s) && !(s.roundNo >= s.settings.rounds && s.phase === "roundEnd")) status = <>{status}<NextUp s={s} onPick={act.setUp} onReroll={act.rerollUp} /></>;
     const hiddenLeft = s.phase === "roundEnd" ? s.board.filter((c) => !c.r).length : 0;
     controls = hiddenLeft > 0 ? (
       <div className="flex gap-3 flex-wrap items-center">
@@ -2139,7 +2240,7 @@ function SharedGame({ db, setId, onDone, onCancel, account }) {
   );
 }
 
-const defaultSetup = () => ({ title: "", teamA: TEAMS.A.name, teamB: TEAMS.B.name, rounds: 6, mode: "teams", pack: "family", playMode: "phones", shuffle: true });
+const defaultSetup = () => ({ title: "", teamA: TEAMS.A.name, teamB: TEAMS.B.name, rounds: 6, mode: "teams", pack: "family", playMode: "phones", shuffle: true, lineupA: [], lineupB: [] });
 function cleanSetup(g) {
   const d = defaultSetup();
   if (!g || typeof g !== "object") return d;
@@ -2151,6 +2252,8 @@ function cleanSetup(g) {
     pack: normPack(g.pack),
     playMode: g.playMode === "tablets" ? "tablets" : "phones",
     shuffle: g.shuffle !== false,
+    lineupA: cleanNames(g.lineupA),
+    lineupB: cleanNames(g.lineupB),
     mode: g.mode === "solo" ? "solo" : "teams",
   };
 }
@@ -2766,6 +2869,16 @@ function Prep({ db, onBack, onHost, account, initialSetId }) {
                 <button type="button" className={setup.playMode === "tablets" ? "on" : ""} onClick={() => saveSetup({ playMode: "tablets", mode: "teams" })}>Two buzzer tablets</button>
               </div>
             </div>
+            {setup.playMode === "tablets" && (
+              <div className="setting lineup-setting">
+                <span className="setting-label">Who's on each team (optional)</span>
+                <p className="muted text-sm">Type everyone's names. At each face-off the game picks one player from each team to step up to the buzzer, so everyone gets a turn. You can add more players during the game.</p>
+                <div className="lineup-two">
+                  <div className={"lineup-team " + TEAMS.A.cls}><h4>{setup.teamA}</h4><LineupEditor names={setup.lineupA || []} onChange={(n) => saveSetup({ lineupA: n })} label={setup.teamA} /></div>
+                  <div className={"lineup-team " + TEAMS.B.cls}><h4>{setup.teamB}</h4><LineupEditor names={setup.lineupB || []} onChange={(n) => saveSetup({ lineupB: n })} label={setup.teamB} /></div>
+                </div>
+              </div>
+            )}
             <div className="setting">
               <span className="setting-label">Ready-made questions</span>
               <div className="seg">
@@ -2868,6 +2981,18 @@ function HostTools({ s, act, live, library, saveLibrary, libErr, pin, code, onCl
             {Object.keys(s.remotes || {}).length > 0 && <span className="flash">✓ Remote connected</span>}
           </div>
         </section>
+
+        {tabletMode(s) && s.phase !== "lobby" && s.phase !== "final" && (
+          <section className="tool-sec">
+            <h3>Players at the buzzers</h3>
+            {hasLineup(s) && <NextUp s={s} onPick={act.setUp} onReroll={act.rerollUp} small />}
+            <div className="lineup-two">
+              {["A", "B"].map((t) => (
+                <div key={t} className={"lineup-team " + TEAMS[t].cls}><h4>{teamName(s, t)}</h4><LineupEditor names={lineupOf(s, t)} onChange={(n) => act.setLineup(t, n)} label={teamName(s, t)} /></div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {s.phase !== "lobby" && (
           <section className="tool-sec">
@@ -3489,6 +3614,7 @@ function Tablet({ db, code, initialTeam, onLeave }) {
     return shell(
       <div className="tablet-center">
         <p className="tablet-team display">{teamName(s, team)}</p>
+        {s.face?.names?.[team] && <p className="tablet-who display">{s.face.names[team]}, you're up!</p>}
         <button
           type="button"
           className={"buzz-btn tablet-buzz" + (open && !pressed ? " live" : "") + (pressed ? " pressed" : "") + (early ? " nope" : "")}
@@ -3533,6 +3659,7 @@ function Tablet({ db, code, initialTeam, onLeave }) {
       <p className="tablet-team display">{teamName(s, team)}</p>
       <p className="tablet-score display">{myScore}</p>
       <p className="tablet-sub">{line}</p>
+      {(s.phase === "pick" || s.phase === "roundEnd") && s.upNext?.[team] && hasLineup(s) && <p className="tablet-who display">Next up: {s.upNext[team]}</p>}
       {(s.phase === "round" || s.phase === "steal") && (
         <div className="phone-strikes">{[0, 1, 2].map((i) => <span key={i} className={"pstrike" + (i < s.strikes ? " on" : "")}><XMark off={i >= s.strikes} /></span>)}</div>
       )}
@@ -3622,6 +3749,7 @@ function Remote({ db, code, pin, onLeave }) {
         {hiddenLeft > 0 ? null : last ? <Btn big onClick={() => cmd("finish")}>Crown the winner</Btn> : (
           <>
             <p className="setting-label">Round {s.roundNo + 1}</p>
+            {hasLineup(s) && <NextUp s={s} small onPick={(t, n) => cmd("setup", t, { name: n })} onReroll={() => cmd("reroll")} />}
             {(s.mineQueue || []).length > 0 && (
               <>
                 <Btn big onClick={() => cmd("next", "mine")}>My next question</Btn>
@@ -3662,6 +3790,7 @@ function Remote({ db, code, pin, onLeave }) {
     main = (
       <>
         <p className="remote-status">{nameOf(s, f.p1)} vs {nameOf(s, f.p2)}</p>
+        {f.stage === "ready" && f.names && <NextUp s={s} small onPick={(t, n) => cmd("setup", t, { name: n })} onReroll={() => cmd("reroll")} />}
         {f.stage === "ready" && f.autoAt && <p className="pulse text-center">Buzzers open by surprise in a few seconds…</p>}
         {f.stage === "ready" && <Btn big onClick={() => cmd("open")}>{f.autoAt ? "Open now" : "Open buzzers"}</Btn>}
         {f.stage === "open" && <><p className="pulse text-lg text-center">Buzzers open. Waiting…</p><Btn kind="ghost" onClick={() => cmd("reset")}>Reset buzzers</Btn></>}
