@@ -1,5 +1,5 @@
 // Built-in survey questions, in packs. Each board is ranked, top answer worth the most.
-// p: the deck: "family", "chanuka", "yomtov", "shabbos", "purim", "chasidish" or "kids".
+// p: the deck: "family", "chanuka", "yomtov", "shabbos", "purim", "home", "chasidish" or "kids".
 const CHANUKA = [
   { q: "Name something Zaide always falls asleep during", a: [["The news", 26], ["A movie", 22], ["Someone's long story", 18], ["The dreidel game", 12], ["Dinner", 9], ["His own story", 7], ["Candle lighting", 6]] },
   { q: "Name a topping people put on latkes", a: [["Applesauce", 38], ["Sour cream", 30], ["Ketchup", 10], ["Sugar", 8], ["Salt", 6], ["Smoked salmon", 5], ["Cheese", 3]] },
@@ -344,7 +344,35 @@ const PURIM = [
   { q: "Name something that makes Purim the happiest day", a: [["Costumes", 25], ["Candy", 22], ["Family", 18], ["Music", 15], ["Giving gifts", 12], ["The seudah", 8]] },
 ];
 
-export const PACKS = { family: "Family", chanuka: "Chanuka", yomtov: "Yom Tov", shabbos: "Shabbos table", purim: "Purim", chasidish: "Chasidish", kids: "Kids (funny)" };
+const HOME = [
+  { q: "Name the first thing kids say when they walk in from school", a: [["\"What's to eat?\"", 35], ["\"I'm STARVING!\"", 25], ["\"Can I have the iPad?\"", 18], ["\"He started it!\"", 13], ["\"Where's my charger?\"", 9]] },
+  { q: "Name something that's never in the fridge, even though someone swears they bought it", a: [["Milk", 35], ["Eggs", 25], ["Cream cheese", 18], ["The good yogurt", 13], ["Chummus", 9]] },
+  { q: "Name something a kid yells from the other room instead of just walking over", a: [["\"MA!\"", 35], ["\"Where are my shoes?\"", 25], ["\"There's no toilet paper!\"", 18], ["\"I'm thirsty!\"", 13], ["\"It's an emergency!\" (it's not)", 9]] },
+  { q: "Name something you find in a coat pocket from last winter", a: [["Tissues", 35], ["An old pacifier", 25], ["Shul candies", 18], ["A crushed cookie", 13], ["One glove", 9]] },
+  { q: "Name something that gets Googled in your house every single week", a: [["\"Is it still good if…\"", 35], ["\"How many minutes per pound\"", 25], ["\"What time is Shabbos\"", 18], ["\"Why is my printer not printing\"", 13], ["\"Do fish sleep\"", 9]] },
+  { q: "Name something a kid swears they \"didn't do\" (they did)", a: [["Touch the remote", 35], ["Eat the last cookie", 25], ["Start the fight", 18], ["Take your phone", 13], ["\"It was like that already!\"", 9]] },
+  { q: "Name something that takes everyone else 5 minutes, but takes your kids 45", a: [["Putting on shoes", 35], ["Brushing teeth", 25], ["Getting into the car", 18], ["Bedtime", 13], ["Finishing ONE bite of chicken", 9]] },
+  { q: "Name something you say on the phone that your kids repeat at the worst possible moment", a: [["\"He's not home\" (he's home)", 35], ["\"Just one minute\"", 25], ["\"We'll see\"", 18], ["\"Money doesn't grow on trees\"", 13], ["\"Tell them I'm in a meeting\"", 9]] },
+  { q: "Name the first thing kids fight over at the Shabbos table", a: [["The corner piece of kugel", 35], ["Who sits next to Totty", 25], ["The biggest piece of challah", 18], ["Who says Kiddush", 13], ["The last of the cholent", 9]] },
+  { q: "Name something only your family has its own special word for", a: [["The remote (the \"clicker\")", 35], ["The everything drawer", 25], ["A made-up Yinglish word", 18], ["Every dip is just \"dip\"", 13], ["The upstairs bathroom", 9]] },
+  { q: "Name the first thing that runs out after a big Costco trip", a: [["The snacks", 35], ["Paper goods", 25], ["Bounty", 18], ["The good cereal", 13], ["Whatever was \"for guests\"", 9]] },
+  { q: "Name something a kid quickly hides when a parent walks in", a: [["The iPad", 35], ["The nosh bag", 25], ["The report card", 18], ["Something they broke", 13], ["Their sibling's toy", 9]] },
+  { q: "Name something everyone pretends to love at Bubby's house", a: [["The fish", 35], ["The old candy dish", 25], ["The plastic on the couch", 18], ["The \"salad\" with mayo", 13], ["The same story again", 9]] },
+  { q: "Name a chore everyone in your house says is \"not my job\"", a: [["Taking out the garbage", 35], ["Clearing the table", 25], ["Watching the baby", 18], ["Answering the door", 13], ["Folding the laundry", 9]] },
+  { q: "Name something kids beg for that gets a \"we'll see\" (which means no)", a: [["A sleepover", 35], ["Five more minutes", 25], ["The toy at the checkout", 18], ["Pizza tonight", 13], ["\"Just one video\"", 9]] },
+  { q: "Name something you find under the couch cushions", a: [["Pretzels", 35], ["Coins", 25], ["The missing remote", 18], ["Barbie shoes", 13], ["One sock (never the pair)", 9]] },
+  { q: "Name something people search the whole house for while it's in their hand", a: [["Their phone", 35], ["Their keys", 25], ["Their glasses (on their head)", 18], ["The pacifier", 13], ["The credit card", 9]] },
+  { q: "Name something that breaks right before company comes", a: [["The oven", 35], ["The air conditioner", 25], ["The toilet", 18], ["The hot water", 13], ["The WiFi", 9]] },
+  { q: "Name something a kid packs for a one-hour car ride", a: [["47 toys", 35], ["A whole suitcase of nosh", 25], ["Their blanket", 18], ["Every stuffed animal", 13], ["Nothing useful", 9]] },
+  { q: "Name something people whisper about at the Shabbos table", a: [["Who's getting married", 35], ["A shidduch", 25], ["What Bubby gave who", 18], ["The price of seminary", 13], ["Someone's new minivan", 9]] },
+  { q: "Name a late excuse nobody believes anymore", a: [["\"There was traffic\"", 35], ["\"I couldn't find my other shoe\"", 25], ["\"The baby spit up\"", 18], ["\"I was on the phone with the school\"", 13], ["\"My alarm didn't go off\"", 9]] },
+  { q: "Name something you bought in bulk that's still sitting there", a: [["The oatmeal", 35], ["Paper towels from 2019", 25], ["The \"healthy\" crackers", 18], ["Cans of corn", 13], ["The giant spice jar", 9]] },
+  { q: "Name something that gets lost the day after you buy it", a: [["The new water bottle", 35], ["Yarmulka clips", 25], ["The good scissors", 18], ["Your phone charger", 13], ["One earring", 9]] },
+  { q: "Name a chore that suddenly makes a kid need the bathroom", a: [["Clearing the table", 35], ["Bathing the little kids", 25], ["Taking out the garbage", 18], ["Helping with homework", 13], ["Anything after 9pm", 9]] },
+  { q: "Name a snack that disappears the same night you buy it", a: [["The rugelach", 35], ["The good chips", 25], ["Mike and Ikes", 18], ["The bakery cookies", 13], ["The hidden chocolate stash", 9]] },
+];
+
+export const PACKS = { family: "Family", home: "Home life", chanuka: "Chanuka", yomtov: "Yom Tov", shabbos: "Shabbos table", purim: "Purim", chasidish: "Chasidish", kids: "Kids (funny)" };
 // One list; each question knows its deck.
 export const QUESTIONS = [
   ...FAMILY.map((x) => ({ ...x, p: "family" })),
@@ -354,4 +382,5 @@ export const QUESTIONS = [
   ...YOMTOV.map((x) => ({ ...x, p: "yomtov" })),
   ...SHABBOS.map((x) => ({ ...x, p: "shabbos" })),
   ...PURIM.map((x) => ({ ...x, p: "purim" })),
+  ...HOME.map((x) => ({ ...x, p: "home" })),
 ];

@@ -805,7 +805,7 @@ function HowToPlay({ onBack }) {
           </div>
           <p className="help-sub"><b>On party day:</b> open {site} on the main screen, tap <UI>My games</UI>, log in, and tap <UI>Host it</UI> next to your game. Each round, tap <UI>My next question</UI>.</p>
           <p className="help-note">Want a question where players just buzz in and you decide if they're right? Leave all the answers empty.</p>
-          <p className="help-note">Want some of the game's own questions too? There are 7 decks to pick from: Family, Chanuka, Purim, Yom Tov, Shabbos table, Chasidish and Kids (funny). While editing your game, scroll down to <b>Ready-made questions</b>, pick a deck, and tap <UI kind="ghost">+ Add to this game</UI>. To just look at them, tap <UI kind="blue">Browse ready-made questions</UI> in My games.</p>
+          <p className="help-note">Want some of the game's own questions too? There are 8 decks to pick from: Family, Home life, Chanuka, Purim, Yom Tov, Shabbos table, Chasidish and Kids (funny). While editing your game, scroll down to <b>Ready-made questions</b>, pick a deck, and tap <UI kind="ghost">+ Add to this game</UI>. To just look at them, tap <UI kind="blue">Browse ready-made questions</UI> in My games.</p>
         </HelpSection>
 
         <HelpSection id="h-rules" title="The rules (30-second version)">
